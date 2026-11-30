@@ -269,13 +269,15 @@ ApplicationWindow {
   }
  }
  Component { id: touchControlsScene
-  StreamTouchControls {
-   objectName: "touchControls"
-   anchors.top: parent.top
-   anchors.right: parent.right
-   anchors.margins: 16
-   maxWidth: parent.width - 32
-   maxHeight: parent.height - 32
+  Item {
+   StreamTouchControls {
+    objectName: "touchControls"
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.margins: 16
+    maxWidth: parent.width - 32
+    maxHeight: parent.height - 32
+   }
   }
  }
  Component { id: colorHdrScene
