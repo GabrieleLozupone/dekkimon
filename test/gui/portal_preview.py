@@ -1,7 +1,7 @@
 """GPU preview of the Portal-style UI with a mock backend (no console, no user settings).
 
 Run:  uv run --with PySide6 --with pillow python test/gui/portal_preview.py [scene ...]
-Scenes: globe, home, connect, quick, quick-stream, pin, settings  (default: all)
+Scenes: globe, home, connect, quick, quick-stream, touch-controls, pin, settings
 Writes PNG stills plus a connect-transition GIF/MP4 frames to %TEMP%/chiaki-portal-preview.
 
 Unlike the smoke tests this uses the platform GPU backend, because the globe is a
@@ -93,6 +93,8 @@ QtObject {
  property bool discoveryEnabled: true
  property var controllers: [{ playStation: false }]
  property var session: null
+ enum ConsoleButton { PS, Up, Down, Left, Right, Confirm, Back }
+ function sessionPressConsoleButton(button) {}
  property QtObject wifi: QtObject {
   property bool active: false
   property string kind: "wifi"
@@ -222,7 +224,7 @@ ApplicationWindow {
  Rectangle {
   id: fakeStream
   anchors.fill: parent
-  visible: ["sequence", "quick-stream", "color-hdr", "picture", "leave", "picture-page", "conn-stream"].indexOf(root.scene) >= 0
+  visible: ["sequence", "quick-stream", "touch-controls", "color-hdr", "picture", "leave", "picture-page", "conn-stream"].indexOf(root.scene) >= 0
   gradient: Gradient {
    GradientStop { position: 0; color: "#1c3f73" }
    GradientStop { position: 0.55; color: "#0f1f3d" }
@@ -263,6 +265,18 @@ ApplicationWindow {
     width: Math.min(430, parent.width); height: parent.height
     streaming: root.scene !== "home-menu"
     Component.onCompleted: initialFocusItem.forceActiveFocus()
+   }
+  }
+ }
+ Component { id: touchControlsScene
+  Item {
+   StreamTouchControls {
+    objectName: "touchControls"
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.margins: 16
+    maxWidth: parent.width - 32
+    maxHeight: parent.height - 32
    }
   }
  }
@@ -319,7 +333,7 @@ ApplicationWindow {
   if (name === "pin") Chiaki.setConsolePin = (i, p) => {};
   if (legacyScenes[name]) { loader.sourceComponent = legacyScenes[name]; return; }
   if (name === "psn") { portalConsoleName = "Living room PS5"; loader.sourceComponent = psnScene; return; }
-  loader.sourceComponent = name === "psn-phone" ? psnPhoneScene : name === "pin" ? pinScene : name === "settings" ? settingsScene : name === "color-hdr" ? colorHdrScene : name === "picture" ? pictureScene
+  loader.sourceComponent = name === "touch-controls" ? touchControlsScene : name === "psn-phone" ? psnPhoneScene : name === "pin" ? pinScene : name === "settings" ? settingsScene : name === "color-hdr" ? colorHdrScene : name === "picture" ? pictureScene
      : name === "globe" ? globeOnly : name === "sequence" ? sequenceScene
      : ["quick-stream", "leave", "picture-page", "conn-stream", "home-menu"].indexOf(name) >= 0 ? streamMenuScene : homeScene;
  }
@@ -511,6 +525,14 @@ for scene in scenes:
         QTest.qWait(250); grab("stream-quick-menu-scrolled")
         key(Qt.Key_Return, 450); grab("stream-quick-submenu")
         key(Qt.Key_Escape, 400)
+    elif scene == "touch-controls":
+        show(scene)
+        overlay = child("touchControls")
+        assert not overlay.isVisible()
+        grab("touch-before")
+        overlay.revealForTouch(); QTest.qWait(100); grab("touch-after")
+        overlay.setProperty("expanded", True); QTest.qWait(100); grab("touch-actions")
+        overlay.setProperty("navigatingPower", True); QTest.qWait(100); grab("touch-power")
     elif scene == "nav":
         # Spatial navigation in the stream menu: tiles side by side, slider keeps left/right.
         show("quick-stream"); QTest.qWait(450)

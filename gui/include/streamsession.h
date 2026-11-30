@@ -241,6 +241,7 @@ class StreamSession : public QObject
 		float PS_TOUCHPAD_MAX_X, PS_TOUCHPAD_MAX_Y;
 		ChiakiControllerState keyboard_state;
 		ChiakiControllerState touch_state;
+		uint32_t console_button = 0;
 		QMap<int, uint8_t> touch_tracker;
 		int8_t mouse_touch_id;
 		ChiakiControllerState dpad_touch_state;
@@ -362,6 +363,7 @@ class StreamSession : public QObject
 		void Start();
 		void Stop();
 		void GoToBed();
+		void PressConsoleButton(ChiakiControllerButton button);
 	Q_INVOKABLE bool RequestIDR();
 		void ToggleMute();
 		void SetLoginPIN(const QString &pin);

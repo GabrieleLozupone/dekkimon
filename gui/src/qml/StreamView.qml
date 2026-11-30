@@ -350,7 +350,8 @@ Item {
 
     RoundButton {
         anchors {
-            right: parent.right
+            left: touchControls.available ? parent.left : undefined
+            right: touchControls.available ? undefined : parent.right
             top: parent.top
             margins: 40
         }
@@ -567,6 +568,23 @@ Item {
         target: Chiaki.wifi ? Chiaki.wifi : null; property: "active"
         value: menuController.open; when: view.visible && !!Chiaki.wifi
         restoreMode: Binding.RestoreNone
+    }
+
+    StreamTouchControls {
+        id: touchControls
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 16
+        maxWidth: Math.max(0, view.width - 32)
+        maxHeight: Math.max(0, view.height - 32)
+        available: view.StackView.status === StackView.Active &&
+                   !!Chiaki.session && Chiaki.session.connected &&
+                   !view.sessionLoading && !view.sessionError && (view.revealDone || view.avDisabled) &&
+                   !menuController.open && !menuController.closing && !cantDisplayMessage.visible &&
+                   !sessionStopDialogActive && !separateSessionStopWindow.visible &&
+                   !sessionPinDialogActive && !separateSessionPinWindow.visible
+        powerAvailable: !view.avDisabled
+        onVisibleChanged: if (visible) Chiaki.window.setStreamTouchControls(touchControls)
     }
 
     StreamMenuWindow {
@@ -950,6 +968,10 @@ Item {
 
     Connections {
         target: Chiaki.window
+
+        function onStreamTouchActivity() {
+            touchControls.revealForTouch();
+        }
 
         function onLoadingTransitionCompleteChanged() {
             if (Chiaki.window.loadingTransitionComplete) {

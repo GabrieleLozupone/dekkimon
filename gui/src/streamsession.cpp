@@ -904,6 +904,21 @@ void StreamSession::GoToBed()
 	chiaki_session_goto_bed(&session);
 }
 
+void StreamSession::PressConsoleButton(ChiakiControllerButton button)
+{
+	if(!connected || input_block || console_button)
+		return;
+
+	console_button = button;
+	SendFeedbackState();
+	// PS5 opens Control Center on a tap. PS4 opens its Quick Menu on a hold.
+	const int hold_ms = button == CHIAKI_CONTROLLER_BUTTON_PS && !chiaki_target_is_ps5(session.target) ? 1200 : 80;
+	QTimer::singleShot(hold_ms, this, [this] {
+		console_button = 0;
+		SendFeedbackState();
+	});
+}
+
 void StreamSession::ToggleMute()
 {
 	if(!allow_unmute)
@@ -1066,6 +1081,14 @@ void StreamSession::HandleKeyboardEvent(QKeyEvent *event)
 
 void StreamSession::HandleTouchEvent(QTouchEvent *event, qreal width, qreal height)
 {
+	if(event->type() == QEvent::TouchCancel)
+	{
+		touch_tracker.clear();
+		chiaki_controller_state_set_idle(&touch_state);
+		SendFeedbackState();
+		return;
+	}
+
 	//unset touchpad (we will set it if user touches edge of screen)
 	touch_state.buttons &= ~CHIAKI_CONTROLLER_BUTTON_TOUCHPAD;
 
@@ -1380,6 +1403,9 @@ void StreamSession::DpadSendFeedbackState()
 			dpad_touch_stop_timer->start(NEW_DPAD_TOUCH_INTERVAL_MS);
 	}
 	chiaki_controller_state_or(&state, &state, &dpad_touch_state);
+	// Dekkimon: console overlay navigation stays digital in D-pad touchpad mode.
+	if(!input_block)
+		state.buttons |= console_button;
 	chiaki_session_set_controller_state(&session, &state);
 }
 
@@ -1436,6 +1462,8 @@ void StreamSession::SendFeedbackState()
 			dpad_touch_stop_timer->start(NEW_DPAD_TOUCH_INTERVAL_MS);
 	}
 	chiaki_controller_state_or(&state, &state, &dpad_touch_state);
+	if(!input_block)
+		state.buttons |= console_button;
 	chiaki_session_set_controller_state(&session, &state);
 }
 

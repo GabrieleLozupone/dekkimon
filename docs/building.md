@@ -43,6 +43,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src dekkimon-build
 uv run --with PySide6 python test/gui/mainview_smoke.py
 uv run --with PySide6 python test/gui/portal_smoke.py
 uv run --with PySide6 python test/gui/settings_smoke.py
+uv run --with PySide6 python test/gui/stream_touch_smoke.py
 ```
 
 ## GPU previews

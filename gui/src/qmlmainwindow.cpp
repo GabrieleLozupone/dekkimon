@@ -2884,6 +2884,11 @@ void QmlMainWindow::releaseInput()
         session->BlockInput(grab_input);
 }
 
+void QmlMainWindow::setStreamTouchControls(QQuickItem *item)
+{
+    stream_touch_controls = item;
+}
+
 void QmlMainWindow::requestOverlayUpdate()
 {
     scheduleUpdate(true, UpdateRequestReason::Unknown);
@@ -7903,12 +7908,34 @@ bool QmlMainWindow::nvidiaCard() const
 
 bool QmlMainWindow::event(QEvent *event)
 {
+    const auto hitsTouchControls = [this](const QPointF &position) {
+        return stream_touch_controls && stream_touch_controls->isVisible() &&
+            stream_touch_controls->isEnabled() &&
+            stream_touch_controls->contains(stream_touch_controls->mapFromScene(position));
+    };
+
     switch (event->type()) {
     case QEvent::MouseMove:
     case QEvent::MouseButtonPress:
-    case QEvent::MouseButtonRelease:
-        if (static_cast<QMouseEvent*>(event)->source() != Qt::MouseEventNotSynthesized)
+    case QEvent::MouseButtonRelease: {
+        auto *mouse_event = static_cast<QMouseEvent*>(event);
+        if (mouse_event->source() != Qt::MouseEventNotSynthesized)
             return true;
+        if (event->type() == QEvent::MouseButtonPress && mouse_event->button() == Qt::LeftButton) {
+            stream_touch_controls_mouse_grab = session && !grab_input &&
+                mouse_event->buttons() == Qt::LeftButton && hitsTouchControls(mouse_event->position());
+        }
+        // Dekkimon: gamescope can report a screen tap as an ordinary left click.
+        static const bool gamescope = qEnvironmentVariable("XDG_CURRENT_DESKTOP") == "gamescope";
+        if (session && !grab_input && mouse_event->button() == Qt::LeftButton &&
+            (gamescope || mouse_event->deviceType() == QInputDevice::DeviceType::TouchScreen))
+            emit streamTouchActivity();
+        if (stream_touch_controls_mouse_grab) {
+            if (event->type() == QEvent::MouseButtonRelease && mouse_event->button() == Qt::LeftButton)
+                stream_touch_controls_mouse_grab = false;
+            QGuiApplication::sendEvent(quick_window, event);
+            return true;
+        }
         if (session && !grab_input) {
             // Touchscreen taps reach us as core-pointer events (gamescope touch-as-mouse).
             // Keep the pointer hidden while streaming even if something restored the arrow;
@@ -7917,16 +7944,24 @@ bool QmlMainWindow::event(QEvent *event)
                 setCursor(Qt::BlankCursor);
             }
             if (event->type() == QEvent::MouseMove)
-                session->HandleMouseMoveEvent(static_cast<QMouseEvent*>(event), width(), height());
+                session->HandleMouseMoveEvent(mouse_event, width(), height());
             else if (event->type() == QEvent::MouseButtonPress)
-                session->HandleMousePressEvent(static_cast<QMouseEvent*>(event));
+                session->HandleMousePressEvent(mouse_event);
             else if (event->type() == QEvent::MouseButtonRelease)
-                session->HandleMouseReleaseEvent(static_cast<QMouseEvent*>(event));
+                session->HandleMouseReleaseEvent(mouse_event);
             return true;
         }
         QGuiApplication::sendEvent(quick_window, event);
         break;
-    case QEvent::MouseButtonDblClick:
+    }
+    case QEvent::MouseButtonDblClick: {
+        auto *mouse_event = static_cast<QMouseEvent*>(event);
+        if (session && !grab_input && mouse_event->buttons() == Qt::LeftButton &&
+            hitsTouchControls(mouse_event->position())) {
+            stream_touch_controls_mouse_grab = true;
+            QGuiApplication::sendEvent(quick_window, event);
+            return true;
+        }
         if(!settings->GetFullscreenDoubleClickEnabled())
             break;
         if (session && !grab_input) {
@@ -7936,6 +7971,7 @@ bool QmlMainWindow::event(QEvent *event)
                 normalTime();
         }
         break;
+    }
     case QEvent::KeyPress:
         if (handleShortcut(static_cast<QKeyEvent*>(event)))
             return true;
@@ -7955,12 +7991,30 @@ bool QmlMainWindow::event(QEvent *event)
     case QEvent::TouchBegin:
     case QEvent::TouchUpdate:
     case QEvent::TouchEnd:
-        if (session && !grab_input) {
-            session->HandleTouchEvent(static_cast<QTouchEvent*>(event), width(), height());
-            return true;
+    case QEvent::TouchCancel: {
+        auto *touch_event = static_cast<QTouchEvent*>(event);
+        if (event->type() == QEvent::TouchBegin) {
+            // Dekkimon: keep the entire gesture with the target selected on press,
+            // so an overlay tap never reaches the console as a touchpad press.
+            const bool over_controls = touch_event->pointCount() == 1 &&
+                hitsTouchControls(touch_event->point(0).position());
+            touch_route = session && !grab_input && !over_controls ? TouchRoute::Stream : TouchRoute::Quick;
+            touch_session = touch_route == TouchRoute::Stream ? session : nullptr;
         }
-        QGuiApplication::sendEvent(quick_window, event);
-        break;
+        if (session && !grab_input && touch_event->deviceType() == QInputDevice::DeviceType::TouchScreen &&
+            (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchEnd))
+            emit streamTouchActivity();
+        if (touch_route == TouchRoute::Stream && touch_session && touch_session == session)
+            touch_session->HandleTouchEvent(touch_event, width(), height());
+        else if (touch_route == TouchRoute::Quick)
+            QGuiApplication::sendEvent(quick_window, event);
+        if (event->type() == QEvent::TouchEnd || event->type() == QEvent::TouchCancel) {
+            touch_route = TouchRoute::Idle;
+            touch_session.clear();
+        }
+        event->accept();
+        return true;
+    }
     case QEvent::Close:
         if (!backend->closeRequested()) {
             event->ignore();
