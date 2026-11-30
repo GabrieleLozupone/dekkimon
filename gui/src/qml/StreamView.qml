@@ -350,8 +350,8 @@ Item {
 
     RoundButton {
         anchors {
-            left: touchControls.visible ? parent.left : undefined
-            right: touchControls.visible ? undefined : parent.right
+            left: touchControls.available ? parent.left : undefined
+            right: touchControls.available ? undefined : parent.right
             top: parent.top
             margins: 40
         }
@@ -577,12 +577,12 @@ Item {
         anchors.margins: 16
         maxWidth: Math.max(0, view.width - 32)
         maxHeight: Math.max(0, view.height - 32)
-        visible: view.StackView.status === StackView.Active &&
-                 !!Chiaki.session && Chiaki.session.connected &&
-                 !view.sessionLoading && !view.sessionError && (view.revealDone || view.avDisabled) &&
-                 !menuController.open && !menuController.closing && !cantDisplayMessage.visible &&
-                 !sessionStopDialogActive && !separateSessionStopWindow.visible &&
-                 !sessionPinDialogActive && !separateSessionPinWindow.visible
+        available: view.StackView.status === StackView.Active &&
+                   !!Chiaki.session && Chiaki.session.connected &&
+                   !view.sessionLoading && !view.sessionError && (view.revealDone || view.avDisabled) &&
+                   !menuController.open && !menuController.closing && !cantDisplayMessage.visible &&
+                   !sessionStopDialogActive && !separateSessionStopWindow.visible &&
+                   !sessionPinDialogActive && !separateSessionPinWindow.visible
         powerAvailable: !view.avDisabled
         onVisibleChanged: if (visible) Chiaki.window.setStreamTouchControls(touchControls)
     }
@@ -968,6 +968,10 @@ Item {
 
     Connections {
         target: Chiaki.window
+
+        function onStreamTouchActivity() {
+            touchControls.revealForTouch();
+        }
 
         function onLoadingTransitionCompleteChanged() {
             if (Chiaki.window.loadingTransitionComplete) {

@@ -207,6 +207,7 @@ signals:
     void zoomFactorChanged();
     void videoPresetChanged();
     void menuRequested();
+    void streamTouchActivity();
     void directStreamChanged();
     void queueDepthAverageChanged();
     void pendingFrameAgeChanged();

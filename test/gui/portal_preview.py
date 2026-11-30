@@ -528,8 +528,9 @@ for scene in scenes:
     elif scene == "touch-controls":
         show(scene)
         overlay = child("touchControls")
-        overlay.setVisible(False); QTest.qWait(100); grab("touch-before")
-        overlay.setVisible(True); QTest.qWait(100); grab("touch-after")
+        assert not overlay.isVisible()
+        grab("touch-before")
+        overlay.revealForTouch(); QTest.qWait(100); grab("touch-after")
         overlay.setProperty("expanded", True); QTest.qWait(100); grab("touch-actions")
         overlay.setProperty("navigatingPower", True); QTest.qWait(100); grab("touch-power")
     elif scene == "nav":

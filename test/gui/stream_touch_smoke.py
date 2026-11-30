@@ -47,7 +47,10 @@ Window {
     height: 800
     visible: true
     readonly property string action: Chiaki.lastAction
+    signal streamTouchActivity()
+    onStreamTouchActivity: overlay.revealForTouch()
     StreamTouchControls {
+        id: overlay
         objectName: "touchControls"
         anchors.top: parent.top
         anchors.right: parent.right
@@ -82,6 +85,17 @@ Window {
             QTest.touchEvent(window, device).release(0, point, window).commit()
             QTest.qWait(50)
 
+        assert not overlay.isVisible()
+        QTest.mouseMove(window, QPointF(100, 100).toPoint())
+        QTest.qWait(50)
+        assert not overlay.isVisible()
+        window.streamTouchActivity.emit()
+        assert overlay.isVisible()
+        QTest.qWait(4200)
+        assert not overlay.isVisible()
+        window.streamTouchActivity.emit()
+        assert overlay.isVisible()
+
         tap("Console")
         assert overlay.property("expanded")
         tap("Open console power menu")
@@ -97,9 +111,13 @@ Window {
         tap("Console")
         tap("Put console in rest mode")
         assert window.property("action") == "rest"
-        overlay.setVisible(False)
-        overlay.setVisible(True)
-        QTest.qWait(50)
+        assert not overlay.isVisible()
+        overlay.setProperty("available", False)
+        window.streamTouchActivity.emit()
+        assert not overlay.isVisible()
+        overlay.setProperty("available", True)
+        assert not overlay.isVisible()
+        window.streamTouchActivity.emit()
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, button_position("Console"))
         QTest.qWait(50)
         tap("Disconnect Remote Play")
@@ -109,4 +127,4 @@ Window {
 
 if __name__ == "__main__":
     test_touch_controls()
-    print("PASS: touch and mouse activation, power navigation, rest mode, and disconnect.")
+    print("PASS: reveal on touch activity, idle hiding, power navigation, rest mode, and disconnect.")

@@ -7925,6 +7925,11 @@ bool QmlMainWindow::event(QEvent *event)
             stream_touch_controls_mouse_grab = session && !grab_input &&
                 mouse_event->buttons() == Qt::LeftButton && hitsTouchControls(mouse_event->position());
         }
+        // Dekkimon: gamescope can report a screen tap as an ordinary left click.
+        static const bool gamescope = qEnvironmentVariable("XDG_CURRENT_DESKTOP") == "gamescope";
+        if (session && !grab_input && mouse_event->button() == Qt::LeftButton &&
+            (gamescope || mouse_event->deviceType() == QInputDevice::DeviceType::TouchScreen))
+            emit streamTouchActivity();
         if (stream_touch_controls_mouse_grab) {
             if (event->type() == QEvent::MouseButtonRelease && mouse_event->button() == Qt::LeftButton)
                 stream_touch_controls_mouse_grab = false;
@@ -7996,6 +8001,9 @@ bool QmlMainWindow::event(QEvent *event)
             touch_route = session && !grab_input && !over_controls ? TouchRoute::Stream : TouchRoute::Quick;
             touch_session = touch_route == TouchRoute::Stream ? session : nullptr;
         }
+        if (session && !grab_input && touch_event->deviceType() == QInputDevice::DeviceType::TouchScreen &&
+            (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchEnd))
+            emit streamTouchActivity();
         if (touch_route == TouchRoute::Stream && touch_session && touch_session == session)
             touch_session->HandleTouchEvent(touch_event, width(), height());
         else if (touch_route == TouchRoute::Quick)

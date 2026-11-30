@@ -10,6 +10,7 @@ Rectangle {
 
     property real maxWidth: 320
     property real maxHeight: 400
+    property bool available: true
     property bool powerAvailable: true
     property bool expanded: false
     property bool navigatingPower: false
@@ -19,16 +20,28 @@ Rectangle {
     Material.accent: "#cfe3ff"
     width: Math.min(maxWidth, expanded ? 304 : toggleButton.implicitWidth + 12)
     height: Math.min(maxHeight, body.implicitHeight + 12)
+    visible: available && !stopping && (expanded || toggleButton.down || revealTimer.running)
     color: expanded ? "#f20c0e13" : "#c80c0e13"
     border.color: "#565f6d"
     radius: 14
 
-    onVisibleChanged: {
-        if (!visible) {
+    onAvailableChanged: {
+        if (!available) {
+            revealTimer.stop();
             expanded = false;
             navigatingPower = false;
             stopping = false;
         }
+    }
+
+    Timer {
+        id: revealTimer
+        interval: 4000
+    }
+
+    function revealForTouch() {
+        if (available && !stopping)
+            revealTimer.restart();
     }
 
     function stop(sleep) {
@@ -78,6 +91,7 @@ Rectangle {
                 onClicked: {
                     controls.expanded = !controls.expanded;
                     controls.navigatingPower = false;
+                    controls.revealForTouch();
                 }
             }
 
