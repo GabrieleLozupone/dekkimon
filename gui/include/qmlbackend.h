@@ -193,6 +193,9 @@ public:
     Q_INVOKABLE bool registerHost(const QString &host, const QString &psn_id, const QString &pin, const QString &cpin, bool broadcast, int target, const QJSValue &callback);
     Q_INVOKABLE void connectToHost(int index, QString nickname = QString());
     Q_INVOKABLE void stopSession(bool sleep);
+    enum class ConsoleButton { PS, Up, Down, Left, Right, Confirm, Back };
+    Q_ENUM(ConsoleButton)
+    Q_INVOKABLE void sessionPressConsoleButton(ConsoleButton button);
     Q_INVOKABLE void sessionGoHome();
     Q_INVOKABLE void enterPin(const QString &pin);
     Q_INVOKABLE QUrl psnLoginUrl() const;

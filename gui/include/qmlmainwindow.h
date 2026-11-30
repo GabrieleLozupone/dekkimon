@@ -7,7 +7,9 @@
 #include <QMutex>
 #include <QAtomicInteger>
 #include <QWindow>
+#include <QQuickItem>
 #include <QQuickWindow>
+#include <QPointer>
 #include <QLoggingCategory>
 #include <deque>
 #include <atomic>
@@ -175,6 +177,7 @@ public:
 
     Q_INVOKABLE void grabInput();
     Q_INVOKABLE void releaseInput();
+    Q_INVOKABLE void setStreamTouchControls(QQuickItem *item);
     Q_INVOKABLE void requestOverlayUpdate();
     Q_INVOKABLE void setOverlayInteractionActive(bool active);
     Q_INVOKABLE void setStatsOverlayActive(bool active);
@@ -349,6 +352,11 @@ private:
     bool keep_video = false;
     RenderBackend render_backend = RenderBackend::Vulkan;
     int grab_input = 0;
+    QPointer<QQuickItem> stream_touch_controls;
+    bool stream_touch_controls_mouse_grab = false;
+    enum class TouchRoute { Idle, Stream, Quick };
+    TouchRoute touch_route = TouchRoute::Idle;
+    QPointer<StreamSession> touch_session;
     int dropped_frames = 0;
     bool is_window_adjustable = false;
     bool is_stream_window_adjustable = false;

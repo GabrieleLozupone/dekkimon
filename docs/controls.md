@@ -32,6 +32,11 @@ microphone, and check the connection:
 You can also open it by holding **L1 + R1 + L3 + R3** together. That's useful on a controller
 without back grips. Change the combination in **Settings › General › Stream menu**.
 
+**Touch console controls.** Tap **Console** in the upper-right corner of the stream to
+disconnect Remote Play and leave the console on, or put the console in rest mode.
+To turn it off or restart it, tap **Open console power menu** and use the touch arrows
+and **Confirm** to choose the action under **Power** on the PlayStation screen.
+
 **D-pad as touchpad.** Some games use touchpad swipes. Hold **L1 + R1 + D-pad up** to switch the
 D-pad to touchpad swipes, and do it again to switch back. Change it in **Settings ›
 Controllers › D-pad as touchpad**.

@@ -13,6 +13,7 @@
     <file>PortalConsoles.qml</file>
     <file>PortalActionPanel.qml</file>
     <file>StreamView.qml</file>
+    <file>StreamTouchControls.qml</file>
     <file>StreamMenuWindow.qml</file>
     <file>ConfirmDialog.qml</file>
     <file>AboutDialog.qml</file>

@@ -1697,6 +1697,22 @@ void QmlBackend::sessionGoHome()
     session->GoHome();
 }
 
+void QmlBackend::sessionPressConsoleButton(ConsoleButton button)
+{
+    if (!session)
+        return;
+
+    switch (button) {
+    case ConsoleButton::PS: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_PS); break;
+    case ConsoleButton::Up: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_DPAD_UP); break;
+    case ConsoleButton::Down: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN); break;
+    case ConsoleButton::Left: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT); break;
+    case ConsoleButton::Right: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT); break;
+    case ConsoleButton::Confirm: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_CROSS); break;
+    case ConsoleButton::Back: session->PressConsoleButton(CHIAKI_CONTROLLER_BUTTON_MOON); break;
+    }
+}
+
 void QmlBackend::enterPin(const QString &pin)
 {
     qCInfo(chiakiGui) << "Set login pin";
