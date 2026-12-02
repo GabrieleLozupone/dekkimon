@@ -36,7 +36,10 @@ for source in [*(repo / "gui/src/qml").rglob("*.qml"), *(repo / "gui/src/qml").r
     dest = qml_out / source.relative_to(repo / "gui/src/qml")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(source.read_text(encoding="utf-8")
-                    .replace("qrc:/icons/", icons_uri).replace("qrc:/portal/", portal_uri), encoding="utf-8")
+                    .replace("qrc:/icons/", icons_uri).replace("qrc:/portal/", portal_uri)
+                    # Same clock in every screenshot (top bar and stream menu): 8:19 PM.
+                    .replace('Qt.formatTime(new Date(), "h:mm AP")', 'Qt.formatTime(new Date(2026, 0, 1, 20, 19), "h:mm AP")'),
+                    encoding="utf-8")
 
 module = qml_out / "org/streetpea/chiaking"
 module.mkdir(parents=True, exist_ok=True)
@@ -72,7 +75,7 @@ _defaults = {"placeboUpscaler": 9, "placeboDownscaler": 2, "placeboGamutMappingF
              "noiseSuppressLevel": 6, "echoSuppressLevel": 30, "wifiDroppedNotif": 3, "packetLossReportedMax": 5,
              "registeredHosts": [{"name": "Living room PS5", "mac": "00:00:00:00:00:01", "ps5": True}], "autoConnectMac": "",
              "rumbleHapticsIntensity": 3, "hapticOverride": 1.0, "dpadTouchIncrement": 30, "logSanitize": True,
-             "psnRefreshToken": "mock", "psnAuthTokenExpiry": "mock", "psnAccountId": "mock", "psnOnlineId": "SamplePlayer",
+             "psnRefreshToken": "mock", "psnAuthTokenExpiry": "mock", "psnAccountId": "k3Jv9QpX2sE=", "psnOnlineId": "SamplePlayer",
              "portGuessCount": 75, "portGuessSocketCount": 250, "logDirectory": "/home/deck/.local/share/chiaki/log",
              "resolutionLocalPS5": 4, "resolutionRemotePS5": 3, "resolutionLocalPS4": 3, "resolutionRemotePS4": 3,
              "controllerMapping": [{"buttonName": "Cross", "buttonValue": 1, "keyName": "Return"}, {"buttonName": "Circle", "buttonValue": 2, "keyName": "Escape"}, {"buttonName": "Square", "buttonValue": 3, "keyName": "Backspace"}],
@@ -120,6 +123,9 @@ QtObject {
  function stopSession(sleep) { console.log("preview: stopSession " + sleep); }
  property var window: ({ directStream: false, videoMode: 0, videoPreset: 2, ZoomFactor: 0,
                          runtimeRendererBackend: 0, loadingTransitionComplete: false,
+                         // As if QmlMainWindow::renderVideoBlur succeeded: panels over the
+                         // stream use the see-through tint (the preview draws the blur itself).
+                         videoBlurActive: true,
                          grabInput: function() {}, releaseInput: function() {} })
  property QtObject settings: QtObject {
   property int audioVolume: 100
@@ -192,11 +198,26 @@ QtObject {
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import org.streetpea.chiaking
+import "controls/Theme.js" as T
 ApplicationWindow {
  id: root
  objectName: "preview"
  width: 1280; height: 800; visible: true
+ // As Main.qml: open modal pop-ups (counted by controls/Backdrop.qml) and the blurred video rect.
+ property int modalBlurCount: 0
+ readonly property var fullBlurScenes: ["color-hdr", "picture"]
+ readonly property var menuBlurScenes: ["quick-stream", "leave", "picture-page", "conn-stream"]
+ readonly property rect videoBlurRect: {
+  if (modalBlurCount > 0 || fullBlurScenes.indexOf(scene) >= 0)
+   return Qt.rect(0, 0, width, height);
+  if (menuBlurScenes.indexOf(scene) >= 0) {
+   const w = Math.min(500, width);   // StreamView.streamMenuWidth
+   return Qt.rect(width - w, 0, w, height);
+  }
+  return Qt.rect(0, 0, 0, 0);
+ }
  color: "black"
  Material.theme: Material.Dark
  property bool initialAsk: true
@@ -259,7 +280,33 @@ ApplicationWindow {
   Rectangle { x: 64; y: 400; width: 210; height: 56; radius: 28; color: "white"
    Text { anchors.centerIn: parent; text: "Play"; font.pixelSize: 22; color: "#111" } }
   // PREVIEW_STREAM_IMAGE: an original picture to show as the stream (public screenshots).
-  Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "STREAM_IMAGE_URI"; visible: source != "" }
+  Image { id: streamImage; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "STREAM_IMAGE_URI"; visible: source != "" }
+  // Fake of QmlMainWindow::renderVideoBlur: the stream at 1/10 size, scaled back up and blurred,
+  // only inside root.videoBlurRect (the stream menu, or the whole screen for pop-ups).
+  Image {
+   id: streamSmall
+   anchors.fill: parent
+   visible: false
+   fillMode: Image.PreserveAspectCrop
+   source: streamImage.source
+   sourceSize: Qt.size(Math.round(root.width / 10), Math.round(root.height / 10))
+   smooth: true
+  }
+  Item {
+   x: root.videoBlurRect.x; y: root.videoBlurRect.y
+   width: root.videoBlurRect.width; height: root.videoBlurRect.height
+   visible: streamImage.visible && width > 0 && height > 0
+   clip: true
+   MultiEffect {
+    x: -parent.x; y: -parent.y
+    width: root.width; height: root.height
+    source: streamSmall
+    autoPaddingEnabled: false
+    blurEnabled: true
+    blur: 1.0
+    blurMax: 34
+   }
+  }
  }
  Loader { id: loader; anchors.fill: parent }
  Component { id: globeOnly; PortalGlobe { objectName: "globe" } }
@@ -272,12 +319,15 @@ ApplicationWindow {
  }
  Component { id: streamMenuScene
   Item {
-   Rectangle { anchors.fill: parent; color: "#55000000" }
+   // The app does not dim the video under the stream menu.
+   Rectangle { anchors.fill: parent; color: "#55000000"; visible: root.scene === "home-menu" }
    PortalQuickMenu {
     objectName: "streamMenu"
     anchors.right: parent.right
     width: Math.min(500, parent.width); height: parent.height
     streaming: root.scene !== "home-menu"
+    // As StreamView: see-through glass while the window draws the blurred video under the panel.
+    panelColor: streaming && Chiaki.window.videoBlurActive ? T.glass : T.glassSolid
     Component.onCompleted: initialFocusItem.forceActiveFocus()
    }
   }
@@ -527,8 +577,12 @@ def record_connect():
     mp4, gif = out / "portal-connect.mp4", out / "portal-connect.gif"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(frames / "%04d.png"),
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", str(mp4)], check=True)
+    # README size (docs/img/connect.gif, under 4 MB): 560 px at 12 fps. The palette counts every
+    # pixel ("full"), so the stream picture at the end keeps its colours next to the blue globe;
+    # ordered dither and changed-rectangle frames keep the twinkling globe small.
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(frames / "%04d.png"),
-                    "-vf", "fps=20,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=200[p];[b][p]paletteuse=dither=sierra2_4a",
+                    "-vf", "fps=12,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=144:stats_mode=full[p];"
+                           "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
                     str(gif)], check=True)
     print("wrote", mp4, gif, state["n"], "frames")
 
