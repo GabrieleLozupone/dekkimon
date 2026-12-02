@@ -77,7 +77,7 @@ QtObject {
     function colorHdrPage() {
         return [
             header(qsTr("HDR brightness")),
-            note(qsTr("Games choose HDR or SDR when they start, based on the TV connected to the PS5. If that TV is off, they start in SDR even with HDR set to Always On. For HDR, start the game with the TV on.")),
+            note(qsTr("Some games start in SDR when the PS5's TV is off, even with HDR set to Always On. It doesn't happen every time and the cause isn't clear yet. If a game should be in HDR, try starting it with the TV on.")),
             {
                 type: "choice", icon: "hdr", label: qsTr("Peak brightness"),
                 detail: qsTr("The brightest highlight the picture is mapped to."),

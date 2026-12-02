@@ -183,7 +183,7 @@ QtObject {
               },
               get: () => Chiaki.settings[key("codec")],
               set: i => Chiaki.settings[key("codec")] = i },
-            note(qsTr("Games started while the PS5's TV is off run in SDR. Start them with the TV on for HDR."),
+            note(qsTr("Some games start in SDR when the PS5's TV is off; the cause isn't clear yet. If a game should be in HDR, try starting it with the TV on."),
                  () => m.streamConsole === 1 && Chiaki.settings.rendererBackend !== 1 && Chiaki.settings[key("codec")] === 2)
         ];
     }
