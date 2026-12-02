@@ -127,6 +127,8 @@ endif()
 # Dekkimon: the target keeps its upstream name (chiaki) so merges stay small; only the file is renamed.
 set_target_properties(chiaki PROPERTIES OUTPUT_NAME dekkimon)
 file(STRINGS "${PROJECT_SOURCE_DIR}/dekkimon.version" DEKKIMON_VERSION LIMIT_COUNT 1)
+# Re-configure when the version changes (file(STRINGS) alone does not track the file).
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/dekkimon.version")
 target_compile_definitions(chiaki PRIVATE DEKKIMON_VERSION="${DEKKIMON_VERSION}")
 
 install(TARGETS chiaki

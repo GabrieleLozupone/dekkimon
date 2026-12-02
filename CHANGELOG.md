@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0
+
+**A new look**
+- The whole app is redrawn in a dark glass style, made for the controller: frosted panels over
+  the globe, white pills for the selected action, one focus ring everywhere, and larger text.
+  Icons are now Material Symbols, and the text uses the Inter font; both ship with the app.
+- During a stream, the quick menu, the picture settings and pop-ups sit on a blurred copy of the
+  game instead of a flat dark panel.
+- Settings has a category column on the left; moving through it shows each category on the
+  right. → or Ⓐ goes into a category, ← or Ⓑ comes back. Choices are marked with a check.
+- L1 and R1 switch between Remote Play, Consoles and Settings, also from inside Settings.
+- Home: the console's name is the title, and Connect sits at the bottom right, next to the
+  controller hints.
+- Consoles: larger glass cards with new console illustrations (blue light when on, amber in
+  rest mode), and a new "Add console" card.
+- Button hints show the Steam Deck's own buttons (Ⓐ Ⓑ Ⓧ Ⓨ, L1, R1); with a PlayStation
+  controller they show the PlayStation symbols.
+- Every pop-up and dialog (updates, sign-in, PIN, disconnect) uses the same card and buttons.
+
 ## 0.2.1
 
 **Fixes**
