@@ -140,6 +140,8 @@ static void InitializePlaceboSettings(QSettings *settings)
 	settings->setValue("color_map_preset", "high_quality");
 	settings->setValue("contrast_recovery", 0.3);
 	settings->setValue("peak_percentile", 99.995);
+	if (Settings::IsSteamDeckOled())
+		settings->setValue("tone_mapping", "bt2390");
 	settings->endGroup();
 }
 
@@ -1197,12 +1199,28 @@ void Settings::SetDisplayTargetContrast(int contrast)
 
 int Settings::GetDisplayTargetPeak() const
 {
-	return settings.value("settings/display_target_peak", 0).toInt();
+	// Deck OLED: Steam applies a digital HDR gain (up to 1.8x) above about 75% brightness.
+	// Targeting 750 nits keeps midtones 1:1 (BT.2390) and leaves room for that gain, which
+	// looked best in testing; the full 1000-nit target made the picture look dim.
+	const int def = IsSteamDeckOled() ? 750 : 0;
+	return settings.value("settings/display_target_peak", def).toInt();
 }
 
 void Settings::SetDisplayTargetPeak(int peak)
 {
 	settings.setValue("settings/display_target_peak", peak);
+}
+
+bool Settings::IsSteamDeckOled()
+{
+	static const bool oled = []() {
+		QFile vendor(QStringLiteral("/sys/devices/virtual/dmi/id/sys_vendor"));
+		QFile product(QStringLiteral("/sys/devices/virtual/dmi/id/product_name"));
+		if (!vendor.open(QIODevice::ReadOnly) || !product.open(QIODevice::ReadOnly))
+			return false;
+		return vendor.readAll().trimmed() == "Valve" && product.readAll().trimmed() == "Galileo";
+	}();
+	return oled;
 }
 
 int Settings::GetDisplayTargetTrc() const

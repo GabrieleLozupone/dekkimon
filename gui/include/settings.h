@@ -351,6 +351,10 @@ class Settings : public QObject
 		int GetDisplayTargetPeak() const;
 		void SetDisplayTargetPeak(int peak);
 
+		// True on a Steam Deck OLED (DMI product "Galileo"). Its defaults: display target peak
+		// 750 nits and BT.2390 tone mapping (tuned on that screen).
+		static bool IsSteamDeckOled();
+
 		int GetDisplayTargetTrc() const;
 		void SetDisplayTargetTrc(int trc);
 

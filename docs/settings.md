@@ -64,10 +64,14 @@ Dekkimon picks HDR automatically:
 
 <p align="center"><img src="img/stream-picture-hdr.png" alt="Picture and HDR in the stream menu" width="80%"></p>
 
-- **Peak brightness:** Automatic uses what the display reports. The Steam Deck OLED reaches
-  about 1000 nits in HDR.
+- **Peak brightness:** Automatic uses what the display reports. On the Steam Deck OLED the
+  default is 750 nits, although the screen reaches about 1000. Above about 75% brightness, Steam
+  multiplies HDR by up to 1.8. With 750, midtones get that boost and highlights are compressed
+  first, so the picture is brighter and highlights clip less.
 - **Contrast:** Automatic, or Infinite for true black on OLED.
-- **Tone mapping:** Default or High quality. Custom is for experts.
+- **Tone mapping:** Default or High quality. Custom is for experts. On the Steam Deck OLED the
+  built-in presets use BT.2390: the console sends no HDR metadata, and BT.2390 keeps midtones as
+  they are and compresses only the highlights.
 
 Run the console's own **Adjust HDR** while streaming to the Deck, so its brightness matches the
 Deck's screen rather than your TV.

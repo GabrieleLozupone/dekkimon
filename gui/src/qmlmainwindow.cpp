@@ -6873,9 +6873,10 @@ void QmlMainWindow::render()
             bool invalid_render_params = false;
             {
                 QMutexLocker locker(&placebo_state_mutex);
-                this->renderparams_opts->params = pl_render_default_params;
-                if (pl_render_default_params.deinterlace_params)
-                    this->renderparams_opts->params.deinterlace_params = pl_render_default_params.deinterlace_params;
+                // pl_options_reset, not a plain copy of the preset: it points params.color_map_params
+                // (and the other sub-params) at the option's own storage. A plain copy left them on the
+                // preset's static structs, so custom tone mapping, gamut and contrast recovery were ignored.
+                pl_options_reset(this->renderparams_opts, &pl_render_default_params);
                 while (i.hasNext()) {
                     i.next();
                     if ((i.key() == QLatin1String("upscaler") || i.key() == QLatin1String("plane_upscaler"))
@@ -6899,6 +6900,16 @@ void QmlMainWindow::render()
     }
 
     struct pl_render_params params = *render_params;
+    // Deck OLED, built-in presets: BT.2390 instead of the preset's spline. The PS5 sends no HDR
+    // metadata, so libplacebo assumes a 10000-nit source, and the spline then also compresses the
+    // midtones (203-nit reference white shown at ~105-145 nits). BT.2390 keeps them 1:1 and only
+    // rolls off the highlights. The Custom preset uses its own settings.
+    struct pl_color_map_params deck_oled_color_map;
+    if (video_preset != VideoPreset::Custom && Settings::IsSteamDeckOled()) {
+        deck_oled_color_map = params.color_map_params ? *params.color_map_params : pl_color_map_default_params;
+        deck_oled_color_map.tone_mapping_function = &pl_tone_map_bt2390;
+        params.color_map_params = &deck_oled_color_map;
+    }
     params.frame_mixer = effectiveFrameMixerConfig(&params);
     const bool content_timed = params.frame_mixer == nullptr;
     const bool mixer_active = params.frame_mixer != nullptr;
