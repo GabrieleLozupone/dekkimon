@@ -70,6 +70,9 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(int runtimeRendererBackend READ runtimeRendererBackend CONSTANT)
     Q_PROPERTY(double queueDepthAverage READ queueDepthAverage NOTIFY queueDepthAverageChanged)
     Q_PROPERTY(double pendingFrameAge READ pendingFrameAge NOTIFY pendingFrameAgeChanged)
+    // True while a blurred copy of the video is drawn under the rectangle given to
+    // setVideoBlurRect(): QML panels there can use a see-through glass tint.
+    Q_PROPERTY(bool videoBlurActive READ videoBlurActive NOTIFY videoBlurActiveChanged)
 
 public:
     enum class UpdateRequestReason {
@@ -120,6 +123,7 @@ public:
     bool loadingTransitionComplete() const { return loading_transition_complete.loadAcquire() != 0; }
 
     bool keepVideo() const;
+    bool videoBlurActive() const { return video_blur_active.loadAcquire() != 0; }
     void setKeepVideo(bool keep);
 
     VideoMode videoMode() const;
@@ -177,6 +181,9 @@ public:
     Q_INVOKABLE void releaseInput();
     Q_INVOKABLE void requestOverlayUpdate();
     Q_INVOKABLE void setOverlayInteractionActive(bool active);
+    // Frosted glass over the video: the rectangle (window coordinates) of the QML panel to
+    // draw a blurred copy of the video under. An empty rectangle turns it off.
+    Q_INVOKABLE void setVideoBlurRect(qreal x, qreal y, qreal width, qreal height);
     Q_INVOKABLE void setStatsOverlayActive(bool active);
     Q_INVOKABLE void noteLoadingTransitionComplete();
     Q_INVOKABLE void presentStartupWarmupFrame(unsigned width, unsigned height, bool hdr);
@@ -208,6 +215,7 @@ signals:
     void queueDepthAverageChanged();
     void pendingFrameAgeChanged();
     void loadingTransitionCompleteChanged();
+    void videoBlurActiveChanged();
     void statsOverlayActiveChanged();
 
 private:
@@ -464,6 +472,18 @@ private:
     DeferredSwapThread *deferred_swap_thread = {};
     VkFormat quick_vk_format = VK_FORMAT_UNDEFINED;
     pl_tex quick_tex = {};
+    // Blurred video under QML panels (setVideoBlurRect): the video rendered at 1/10 size with
+    // a gaussian downscaler, drawn as an overlay below the QML one and scaled up softly.
+    // Its own renderer, so the main renderer's frame-mixer cache is not invalidated.
+    QMutex video_blur_mutex;
+    QRectF video_blur_rect;
+    pl_renderer video_blur_renderer = {};
+    pl_tex video_blur_tex = {};
+    QAtomicInteger<int> video_blur_active = 0;
+    void setVideoBlurActive(bool active);
+    bool renderVideoBlur(const struct pl_frame *source, const struct pl_frame &target,
+                         const struct pl_render_params &main_params,
+                         struct pl_overlay *overlay, struct pl_overlay_part *part);
     QOpenGLFramebufferObject *quick_fbo = {};
     VkSemaphore quick_sem = VK_NULL_HANDLE;
     uint64_t quick_sem_value = 0;

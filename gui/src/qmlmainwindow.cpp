@@ -2691,6 +2691,8 @@ QmlMainWindow::~QmlMainWindow()
         pl_unmap_avframe(gpu, &direct_frame);
         if (quick_tex)
             pl_tex_destroy(gpu, &quick_tex);
+        if (video_blur_tex)
+            pl_tex_destroy(gpu, &video_blur_tex);
         for (auto &tex : placebo_tex)
             pl_tex_destroy(gpu, &tex);
         if (render_backend == RenderBackend::Vulkan && quick_sem)
@@ -2749,6 +2751,7 @@ QmlMainWindow::~QmlMainWindow()
     pl_cache_destroy(&placebo_cache);
     pl_queue_destroy(&placebo_queue);
     pl_renderer_destroy(&placebo_renderer);
+    pl_renderer_destroy(&video_blur_renderer);
     // User shader hooks hold a reference to the GPU (their descriptors destroy
     // buffers/textures via p->gpu), so they must be released before the GPU is.
     pl_mpv_user_shader_destroy(&fsr_hook);
@@ -2972,6 +2975,111 @@ void QmlMainWindow::setZoomFactor(float factor)
 {
     zoom_factor = factor;
     emit zoomFactorChanged();
+}
+
+void QmlMainWindow::setVideoBlurRect(qreal x, qreal y, qreal width, qreal height)
+{
+    const QRectF rect = width > 0 && height > 0 ? QRectF(x, y, width, height) : QRectF();
+    {
+        QMutexLocker locker(&video_blur_mutex);
+        if (rect == video_blur_rect)
+            return;
+        video_blur_rect = rect;
+    }
+    if (rect.isEmpty())
+        setVideoBlurActive(false);
+    // Redraw even when no new video frame arrives (paused stream, menu sliding in).
+    requestOverlayUpdate();
+}
+
+void QmlMainWindow::setVideoBlurActive(bool active)
+{
+    if (video_blur_active.fetchAndStoreOrdered(active ? 1 : 0) != (active ? 1 : 0))
+        emit videoBlurActiveChanged();
+}
+
+// Renders `source` into a small texture (1/10 of the output, gaussian downscale = a soft
+// blur once scaled back up) in the output's colour space, and describes the part under the
+// blur rectangle as an overlay. Returns false (and draws nothing) when it is off or fails.
+bool QmlMainWindow::renderVideoBlur(const struct pl_frame *source, const struct pl_frame &target,
+                                    const struct pl_render_params &main_params,
+                                    struct pl_overlay *overlay, struct pl_overlay_part *part)
+{
+    QRectF rect;
+    {
+        QMutexLocker locker(&video_blur_mutex);
+        rect = video_blur_rect;
+    }
+    pl_gpu gpu = placeboGpu();
+    if (!source || rect.isEmpty() || !gpu || !quick_window || swapchain_size.isEmpty() ||
+        quick_window->width() <= 0 || quick_window->height() <= 0)
+        return false;
+
+    const float sw = static_cast<float>(swapchain_size.width());
+    const float sh = static_cast<float>(swapchain_size.height());
+    constexpr float downscale = 10.0f;
+    const int bw = qMax(16, qRound(sw / downscale));
+    const int bh = qMax(10, qRound(sh / downscale));
+    // Blittable too: the renderer clears the target (background, letterbox) with a blit.
+    const enum pl_fmt_caps caps = static_cast<enum pl_fmt_caps>(
+        PL_FMT_CAP_RENDERABLE | PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_LINEAR | PL_FMT_CAP_BLITTABLE);
+    pl_fmt fmt = pl_find_fmt(gpu, PL_FMT_FLOAT, 4, 16, 16, caps);
+    if (!fmt)
+        fmt = pl_find_fmt(gpu, PL_FMT_UNORM, 4, 8, 8, caps);
+    if (!fmt)
+        return false;
+    struct pl_tex_params tex_params = {};
+    tex_params.w = bw;
+    tex_params.h = bh;
+    tex_params.format = fmt;
+    tex_params.sampleable = true;
+    tex_params.renderable = true;
+    tex_params.blit_dst = true;
+    if (!pl_tex_recreate(gpu, &video_blur_tex, &tex_params))
+        return false;
+    if (!video_blur_renderer)
+        video_blur_renderer = pl_renderer_create(placebo_log, gpu);
+    if (!video_blur_renderer)
+        return false;
+
+    const float kx = bw / sw, ky = bh / sh;
+    struct pl_frame blur_target = {};
+    blur_target.num_planes = 1;
+    blur_target.planes[0].texture = video_blur_tex;
+    blur_target.planes[0].components = 4;
+    for (int c = 0; c < 4; c++)
+        blur_target.planes[0].component_mapping[c] = c;
+    blur_target.repr = pl_color_repr_rgb;
+    blur_target.color = target.color;
+    blur_target.crop = { target.crop.x0 * kx, target.crop.y0 * ky, target.crop.x1 * kx, target.crop.y1 * ky };
+
+    struct pl_render_params blur_params = pl_render_fast_params;
+    blur_params.downscaler = &pl_filter_gaussian;
+    blur_params.color_map_params = main_params.color_map_params;
+    blur_params.background_transparency = 0.0f;
+    if (!pl_render_image(video_blur_renderer, source, &blur_target, &blur_params))
+        return false;
+
+    // Window (logical) coordinates -> swapchain pixels, clipped to the screen.
+    const float fx = sw / static_cast<float>(quick_window->width());
+    const float fy = sh / static_cast<float>(quick_window->height());
+    pl_rect2df dst = {
+        qBound(0.0f, static_cast<float>(rect.left()) * fx, sw), qBound(0.0f, static_cast<float>(rect.top()) * fy, sh),
+        qBound(0.0f, static_cast<float>(rect.right()) * fx, sw), qBound(0.0f, static_cast<float>(rect.bottom()) * fy, sh),
+    };
+    if (dst.x1 - dst.x0 < 1.0f || dst.y1 - dst.y0 < 1.0f)
+        return false;
+    *part = {};
+    part->dst = dst;
+    part->src = { dst.x0 * kx, dst.y0 * ky, dst.x1 * kx, dst.y1 * ky };
+    *overlay = {};
+    overlay->tex = video_blur_tex;
+    overlay->mode = PL_OVERLAY_NORMAL;
+    overlay->repr = pl_color_repr_rgb;
+    overlay->color = blur_target.color;
+    overlay->parts = part;
+    overlay->num_parts = 1;
+    return true;
 }
 
 QmlMainWindow::VideoPreset QmlMainWindow::videoPreset() const
@@ -7820,6 +7928,37 @@ void QmlMainWindow::render()
         logLatencyStats("render_prep", render_call_begin_us - render_entry_us_local);
     if (render_call_begin_us >= render_setup_begin_us)
         logRenderSetupStats(render_call_begin_us, render_call_begin_us - render_setup_begin_us);
+    // Blurred video under the QML panel (setVideoBlurRect), drawn below the QML overlay.
+    struct pl_overlay video_overlays[2] = {};
+    struct pl_overlay_part video_blur_part = {};
+    {
+        const struct pl_frame *blur_source = nullptr;
+        if (bypass_frame_queue) {
+            blur_source = &direct_render_frame;
+        } else {
+            // The mixed frame closest to the display time.
+            float best = 1e9f;
+            for (int i = 0; i < frame_mix.num_frames; i++) {
+                const float d = fabsf(static_cast<float>(frame_mix.timestamps[i]));
+                if (d < best) {
+                    best = d;
+                    blur_source = frame_mix.frames[i];
+                }
+            }
+        }
+        const bool blurred = renderVideoBlur(blur_source, target_frame, params, &video_overlays[0], &video_blur_part);
+        if (blurred) {
+            video_overlays[1] = overlay;
+            target_frame.overlays = video_overlays;
+            target_frame.num_overlays = 2;
+        }
+        bool blur_wanted;
+        {
+            QMutexLocker locker(&video_blur_mutex);
+            blur_wanted = !video_blur_rect.isEmpty();
+        }
+        setVideoBlurActive(blurred && blur_wanted);
+    }
     if (!(bypass_frame_queue
         ? pl_render_image(placebo_renderer, &direct_render_frame, &target_frame, &params)
         : pl_render_image_mix(placebo_renderer, &frame_mix, &target_frame, &params)))
