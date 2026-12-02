@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dekkimon Glass UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Icon sets to compare (both free licences: Material Symbols Apache 2.0, Phosphor MIT). -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block" rel="stylesheet">
+<link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" rel="stylesheet">
+<link href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="proto-head">
+  <h1>Dekkimon · Glass UI prototype</h1>
+  <p>Arrows / WASD move · Enter = Ⓐ · Esc or Backspace = Ⓑ · Tab = R4 menu · works with a gamepad too</p>
+</header>
+
+<main class="scene">
+  <div class="deck">
+    <img class="deck-frame" src="../../website/assets/deck-frame.webp" alt="Steam Deck">
+    <div class="screen" id="screen">
+      <div class="stage" id="stage">
+        <!-- Home background: the real globe renderer from the website. -->
+        <div class="layer home-bg" id="homeBg">
+          <canvas id="globe"></canvas>
+        </div>
+        <!-- Stream background: a game frame. -->
+        <div class="layer stream-bg" id="streamBg">
+          <img src="../../website/assets/portal-stream.webp" alt="">
+          <div class="stream-dim"></div>
+        </div>
+        <div class="layer" id="screenLayer"></div>
+        <div class="layer" id="panelLayer"></div>
+        <div class="layer" id="modalLayer"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="controls">
+    <section>
+      <h2>Jump to</h2>
+      <div class="chips">
+        <button data-jump="home">Home</button>
+        <button data-jump="consoles">Consoles</button>
+        <button data-jump="settings">Settings</button>
+        <button data-jump="homeQuick">Home quick menu</button>
+        <button data-jump="stream">Stream</button>
+        <button data-jump="quick">Stream quick menu</button>
+        <button data-jump="picture">Picture &amp; HDR</button>
+        <button data-jump="update">Update dialog</button>
+        <button data-jump="disconnect">Disconnect dialog</button>
+      </div>
+    </section>
+    <section>
+      <h2>Icons</h2>
+      <div class="chips" id="iconSets">
+        <button data-iconset="material" aria-pressed="true">Material Symbols Rounded</button>
+        <button data-iconset="phosphor" aria-pressed="false">Phosphor</button>
+      </div>
+    </section>
+    <section>
+      <h2>Glass</h2>
+      <label class="switch-row"><input type="checkbox" id="blurToggle" checked>
+        <span><strong>Background blur</strong><br><small>Off shows the fallback without blur (tint only).</small></span></label>
+    </section>
+  </aside>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

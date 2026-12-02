@@ -1,0 +1,284 @@
+/* ---------------------------------------------------------------------------------------------
+   Page around the Deck (not part of the app design)
+   ------------------------------------------------------------------------------------------- */
+:root {
+  --page: #05070c;
+  --page-text: #d9dde7;
+  --page-dim: #8a91a3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--page-text); font-family: Inter, system-ui, sans-serif; }
+.proto-head { padding: 22px 16px 0; text-align: center; }
+.proto-head h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .2px; }
+.proto-head p { margin: 6px 0 0; color: var(--page-dim); font-size: 13px; }
+.scene { display: grid; gap: 18px; justify-items: center; padding: 8px 16px 40px; }
+.deck { position: relative; width: min(100%, 1500px); aspect-ratio: 40 / 19; }
+.deck-frame { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+/* Active 16:10 area of the Deck photo (same numbers as the website). */
+.screen { position: absolute; left: 25.8125%; top: 10.3947%; width: 48.75%; height: 67.2368%; overflow: hidden; background: #000; }
+.controls { width: min(100%, 1180px); display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; }
+.chips button[aria-pressed="true"] { background: #f1f3f7; color: #0c0e13; border-color: #f1f3f7; }
+.controls section { background: #0d1119; border: 1px solid #1c2230; border-radius: 16px; padding: 14px 16px; }
+.controls h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--page-dim); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { font: inherit; font-size: 13px; color: var(--page-text); background: #161c28; border: 1px solid #252d3d; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.chips button:hover { background: #1f2738; }
+.switch-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.switch-row small { color: var(--page-dim); }
+.switch-row input { margin-top: 3px; accent-color: #4d8dff; }
+@media (max-width: 720px) { .controls { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------------------------------------
+   The app, drawn at the Deck's 1280x800 and scaled to the screen. Pixel values map 1:1 to QML.
+   ------------------------------------------------------------------------------------------- */
+.stage {
+  /* Design tokens: these are the values to port to QML (Theme.qml). */
+  --text: #f5f6f9;
+  --text-2: rgba(236, 239, 246, .64);
+  --text-3: rgba(236, 239, 246, .42);
+  --glass: rgba(20, 23, 30, .50);          /* panels and cards, over blur */
+  --glass-solid: rgba(18, 21, 28, .90);    /* same, when there is no blur */
+  --glass-modal: rgba(26, 29, 37, .62);
+  --glass-modal-solid: rgba(24, 27, 35, .96);
+  --tile: rgba(255, 255, 255, .075);
+  --tile-hover: rgba(255, 255, 255, .11);
+  --tile-focus: rgba(255, 255, 255, .17);
+  --ring: rgba(255, 255, 255, .92);
+  --line: rgba(255, 255, 255, .10);
+  --accent: #3d86ff;
+  --scrim: rgba(4, 6, 10, .38);
+  --blur-panel: 34px;
+  --blur-modal: 44px;
+  --r-tile: 18px;
+  --r-row: 16px;
+  --r-card: 28px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  position: absolute; left: 0; top: 0; width: 1280px; height: 800px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.stage.no-blur {
+  --glass: var(--glass-solid);
+  --glass-modal: var(--glass-modal-solid);
+  --blur-panel: 0px;
+  --blur-modal: 0px;
+}
+.layer { position: absolute; inset: 0; }
+#screenLayer:empty, #panelLayer:empty, #modalLayer:empty { pointer-events: none; }
+
+/* Backgrounds */
+.home-bg { background: radial-gradient(120% 90% at 50% 45%, #0b1430 0%, #050811 60%, #03050a 100%); transition: filter .35s var(--ease), transform .35s var(--ease), opacity .35s; }
+.home-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stream-bg { opacity: 0; transition: opacity .45s var(--ease); }
+.stream-bg img { width: 100%; height: 100%; object-fit: cover; }
+.stream-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0); transition: background .25s; }
+.stage[data-screen="stream"] .stream-bg { opacity: 1; }
+.stage[data-screen="stream"] .home-bg { opacity: 0; }
+.stage[data-quick] .stream-dim { background: rgba(0, 0, 0, .16); }
+/* Home behind Settings or a dialog: blurred and pushed back (QML can do this; it is QML). */
+.stage[data-settings] .home-bg,
+.stage[data-modal][data-screen="home"] .home-bg { filter: blur(18px) brightness(.62); transform: scale(1.04); }
+.stage[data-settings] .stream-bg img { filter: blur(18px) brightness(.55); transform: scale(1.04); }
+.stage.no-blur[data-settings] .stream-bg img { filter: brightness(.38); transform: none; }
+.stream-bg img { transition: filter .35s var(--ease), transform .35s var(--ease); }
+.stage.no-blur[data-settings] .home-bg,
+.stage.no-blur[data-modal][data-screen="home"] .home-bg { filter: brightness(.42); transform: none; }
+
+/* ---------- shared pieces ---------- */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(150%);
+  backdrop-filter: blur(var(--blur-panel)) saturate(150%);
+  border: 1px solid var(--line);
+}
+.icon { width: 32px; height: 32px; flex: none; }
+.icon svg { width: 100%; height: 100%; display: block; }
+/* Icon fonts sized to their box. The focused item shows the filled version, like the console UI. */
+.icon { container-type: size; display: inline-grid; place-items: center; line-height: 1; }
+.icon i { grid-area: 1 / 1; font-size: 100cqh; line-height: 1; font-style: normal; }
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
+.focused .ms, .tab.active .ms, .check .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 48; }
+.icon .ph-fill { opacity: 0; }
+.focused .icon .ph-fill, .tab.active .icon .ph-fill { opacity: 1; }
+.focused .icon .ph, .tab.active .icon .ph { opacity: 0; }
+.console-icon { width: 30px; }
+.console-icon svg { height: 100%; width: auto; margin: auto; }
+.muted { color: var(--text-2); }
+
+/* Anything focusable. The focus look is the same everywhere: brighter fill + white ring. */
+[data-id] { cursor: pointer; transition: background .14s, box-shadow .14s, transform .14s var(--ease), color .14s; }
+.tile, .row {
+  background: var(--tile);
+  border-radius: var(--r-tile);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04);
+}
+.row { border-radius: var(--r-row); }
+[data-id]:hover { background: var(--tile-hover); }
+.focused.tile, .focused.row, .focused.rail-item, .focused.console-card {
+  background: var(--tile-focus);
+  box-shadow: inset 0 0 0 2px var(--ring), 0 0 0 5px rgba(255, 255, 255, .07), 0 10px 30px rgba(0, 0, 0, .28);
+}
+
+/* Toggles and sliders */
+.switch { width: 60px; height: 34px; border-radius: 17px; background: rgba(255, 255, 255, .2); position: relative; flex: none; transition: background .18s; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 28px; height: 28px; border-radius: 14px; background: #d9dce3; transition: transform .2s var(--ease), background .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+/* On = white track, dark knob: neutral, no brand colour. */
+.switch.on { background: #f4f5f8; }
+.switch.on::after { transform: translateX(26px); background: #15181f; box-shadow: none; }
+.slider { position: relative; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); flex: 1; }
+.slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #fff; }
+.slider .knob { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); transition: transform .14s; }
+.focused .slider .knob { transform: scale(1.25); }
+
+/* Pills (dialog and page buttons) */
+.pill {
+  height: 64px; border-radius: 32px; padding: 0 30px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 20px; font-weight: 500; background: var(--tile); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.pill.focused { background: #fff; color: #0c0e13; box-shadow: 0 0 0 5px rgba(255, 255, 255, .12), 0 10px 30px rgba(0,0,0,.3); }
+
+/* Button glyphs (Steam Deck style) */
+.glyph { width: 32px; height: 32px; border-radius: 50%; background: #f1f2f5; color: #0c0e13; font-size: 16px; font-weight: 600; display: inline-grid; place-items: center; flex: none; }
+.glyph.shoulder { border-radius: 8px; width: 42px; font-size: 14px; }
+.focused .glyph, .pill.focused .glyph { background: #0c0e13; color: #fff; }
+
+/* ---------- Home ---------- */
+.topbar { position: absolute; left: 40px; right: 40px; top: 30px; height: 76px; display: flex; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 8px; padding: 7px; border-radius: 38px; }
+.tab { width: 62px; height: 62px; border-radius: 31px; display: grid; place-items: center; color: var(--text-2); }
+.tab .icon { width: 32px; height: 32px; }
+.tab.active { color: var(--text); background: rgba(255, 255, 255, .12); }
+.tab.focused { background: #fff; color: #0c0e13; box-shadow: 0 0 0 5px rgba(255,255,255,.1); }
+.status { display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; letter-spacing: .2px; }
+.chip { height: 52px; border-radius: 26px; padding: 0 20px; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 500; }
+.chip .icon { width: 26px; height: 26px; }
+.home-title { position: absolute; left: 48px; top: 140px; max-width: 760px; }
+.home-title h2 { margin: 0; font-size: 42px; font-weight: 500; letter-spacing: -.2px; line-height: 1.15; }
+.home-title p { margin: 12px 0 0; font-size: 20px; color: var(--text-2); }
+.connect-cta { position: absolute; left: 48px; top: 276px; }
+.pill.cta { height: 76px; border-radius: 38px; padding: 0 36px 0 18px; font-size: 24px; gap: 16px; min-width: 250px; justify-content: flex-start; }
+.pill.cta .glyph { width: 44px; height: 44px; font-size: 21px; }
+.hints { position: absolute; left: 40px; bottom: 28px; height: 66px; border-radius: 33px; padding: 0 26px 0 16px; display: flex; align-items: center; gap: 30px; font-size: 20px; color: var(--text-2); }
+.hint { display: flex; align-items: center; gap: 10px; }
+.hint b { color: var(--text); font-weight: 500; }
+
+/* Consoles: wide cards, illustration on the left (same layout as the app today) */
+.consoles { position: absolute; left: 40px; right: 40px; top: 300px; display: flex; gap: 24px; align-items: stretch; }
+.console-card { width: 440px; height: 290px; border-radius: 28px; padding: 22px 26px 24px 18px; display: flex; gap: 18px; position: relative; overflow: hidden; }
+.console-art { width: 92px; height: 244px; flex: none; align-self: center; filter: drop-shadow(0 8px 18px rgba(0,0,0,.45)); }
+.console-card .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; min-width: 0; }
+.console-card h3 { margin: 0 0 4px; font-size: 25px; font-weight: 500; }
+.console-card p { margin: 0; font-size: 17px; color: var(--text-2); display: flex; align-items: center; gap: 9px; }
+.console-card p.sub { font-size: 15px; color: var(--text-3); }
+.card-button { margin-top: auto; height: 58px; border-radius: 29px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 19px; font-weight: 500; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.card-button .glyph { width: 30px; height: 30px; font-size: 15px; }
+.console-card.focused .card-button { background: #fff; color: #0c0e13; box-shadow: none; }
+.console-card.focused .card-button .glyph { background: #0c0e13; color: #fff; }
+.dot { width: 10px; height: 10px; border-radius: 5px; background: #46d483; flex: none; }
+.dot.sleep { background: #f3b443; }
+.console-card.add { width: 270px; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 24px; border: 2px dashed rgba(255,255,255,.16); background: rgba(255,255,255,.03); }
+.console-card.add .plus { width: 72px; height: 72px; border-radius: 36px; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.console-card.add .plus .icon { width: 36px; height: 36px; }
+.console-card.add h3 { margin: 6px 0 0; font-size: 23px; }
+.console-card.add p { display: block; font-size: 15px; line-height: 1.4; }
+
+/* ---------- Settings (full screen, glass over the blurred home) ---------- */
+.settings { position: absolute; inset: 0; display: grid; grid-template-columns: 370px 1fr; gap: 0; }
+.settings .rail { padding: 34px 20px 30px 30px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--line); background: rgba(10, 12, 17, .28); }
+.rail h1 { margin: 6px 10px 20px; font-size: 34px; font-weight: 500; letter-spacing: -.2px; }
+.rail-item { height: 66px; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; gap: 16px; font-size: 21px; color: var(--text-2); }
+.rail-item .icon { width: 28px; height: 28px; }
+.rail-item.current { color: var(--text); background: rgba(255,255,255,.08); }
+.content { position: relative; overflow: hidden; }
+.pane { position: absolute; inset: 0; padding: 34px 54px 0 44px; }
+.content-head { height: 56px; display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.content-head h2 { margin: 0; font-size: 30px; font-weight: 500; }
+.back { width: 50px; height: 50px; border-radius: 25px; display: grid; place-items: center; background: var(--tile); }
+.back .icon { width: 26px; height: 26px; }
+.back.focused { background: #fff; color: #0c0e13; }
+.scroll { position: absolute; left: 44px; right: 54px; top: 110px; bottom: 78px; overflow-y: auto; padding: 4px 6px 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); scrollbar-width: none; scroll-behavior: smooth; }
+.scroll::-webkit-scrollbar { display: none; }
+.section-label { margin: 24px 6px 12px; font-size: 15px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); }
+.section-label:first-child { margin-top: 2px; }
+.row { min-height: 84px; padding: 16px 26px; display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.row .text { flex: 1; min-width: 0; }
+.row .title { font-size: 21px; font-weight: 500; }
+.row .detail { font-size: 16px; color: var(--text-2); margin-top: 3px; line-height: 1.3; }
+.row .value { font-size: 19px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.row .value .icon { width: 24px; height: 24px; }
+.row.slider-row { flex-wrap: wrap; }
+.row.slider-row .slider-line { flex-basis: 100%; display: flex; align-items: center; gap: 16px; padding: 10px 4px 4px; }
+.row.slider-row .value { color: var(--text); font-weight: 600; }
+.check { width: 34px; height: 34px; border-radius: 17px; border: 2px solid rgba(255,255,255,.28); display: grid; place-items: center; flex: none; }
+.check.on { background: #fff; border-color: #fff; color: #0c0e13; }
+.check .icon { width: 20px; height: 20px; }
+.note { font-size: 17px; color: var(--text-2); line-height: 1.45; margin: 18px 8px 0; }
+.footer-hints { position: absolute; right: 54px; bottom: 24px; display: flex; gap: 26px; font-size: 19px; color: var(--text-2); }
+
+/* ---------- Quick menu (right panel) ---------- */
+.quick {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 500px; padding: 24px 24px 24px;
+  border-width: 0 0 0 1px; display: flex; flex-direction: column; gap: 12px;
+}
+.quick-status { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 6px; font-size: 25px; font-weight: 500; }
+.quick-status .icons { display: flex; gap: 14px; color: var(--text); }
+.quick-status .icons .icon { width: 28px; height: 28px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile.big { height: 164px; padding: 20px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: 20px; font-weight: 500; }
+.tile.big .icon { width: 46px; height: 46px; }
+.tile.big small { display: block; font-size: 15px; color: var(--text-2); font-weight: 400; margin-top: 2px; }
+.focused.tile.big small { color: var(--text-2); }
+.quick .row { min-height: 78px; margin: 0; padding: 12px 22px; }
+.quick .row .icon { width: 30px; height: 30px; }
+.quick-sub { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.quick-sub .content-head { margin: 0 0 6px; }
+.quick-sub .content-head h2 { font-size: 25px; }
+.quick-sub .scroll { position: static; padding: 2px 2px 20px; flex: 1; }
+.quick-sub .row { margin-bottom: 10px; }
+.quick-sub .pill { width: 100%; margin-top: 6px; }
+.stat-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px 16px; font-size: 19px; padding: 18px 22px; border-radius: var(--r-row); background: var(--tile); }
+.stat-grid span:nth-child(odd) { color: var(--text-2); }
+.stream-hint { position: absolute; left: 32px; bottom: 28px; height: 54px; border-radius: 27px; padding: 0 20px 0 10px; display: flex; align-items: center; gap: 12px; font-size: 19px; color: var(--text); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s var(--ease); }
+.stage[data-screen="stream"]:not([data-quick]) .stream-hint { opacity: 1; transform: none; }
+.toast { position: absolute; left: 50%; top: 28px; transform: translateX(-50%); height: 54px; border-radius: 27px; padding: 0 22px; display: flex; align-items: center; gap: 12px; font-size: 19px; animation: toast 3.2s var(--ease) forwards; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* ---------- Modal ---------- */
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+.stage:not(.no-blur) .scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal {
+  position: absolute; left: 50%; top: 50%; width: 720px; transform: translate(-50%, -50%);
+  border-radius: var(--r-card); padding: 34px 36px 30px;
+  background: var(--glass-modal);
+  -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(160%);
+  backdrop-filter: blur(var(--blur-modal)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+}
+.modal h2 { margin: 0; font-size: 31px; font-weight: 500; text-align: center; letter-spacing: -.2px; }
+.modal p { margin: 12px 0 0; font-size: 20px; color: var(--text-2); text-align: center; line-height: 1.45; }
+.modal .notes { margin-top: 22px; padding: 18px 22px; border-radius: 18px; background: rgba(0, 0, 0, .22); font-size: 17px; color: var(--text-2); line-height: 1.5; max-height: 180px; overflow: hidden; }
+.modal .notes b { color: var(--text); font-weight: 500; }
+.modal .actions { margin-top: 26px; display: flex; flex-direction: column; gap: 10px; }
+.modal .actions.row-actions { flex-direction: row; justify-content: center; }
+.modal .actions.row-actions .pill { min-width: 160px; }
+.progress { margin-top: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+.progress div { height: 100%; background: #fff; border-radius: 3px; transition: width .2s linear; }
+.spinner { width: 42px; height: 42px; margin: 22px auto 0; border-radius: 50%; border: 3px solid rgba(255,255,255,.16); border-top-color: #fff; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Motion: only when a layer opens ---------- */
+.enter-right { animation: enterRight .26s var(--ease) both; }
+.enter-fade { animation: enterFade .22s var(--ease) both; }
+.enter-pop { animation: enterPop .24s var(--ease) both; }
+.enter-sub { animation: enterSub .22s var(--ease) both; }
+@keyframes enterRight { from { transform: translateX(36px); opacity: 0; } }
+@keyframes enterFade { from { opacity: 0; } }
+@keyframes enterPop { from { transform: translate(-50%, -48%) scale(.96); opacity: 0; } }
+@keyframes enterSub { from { transform: translateX(18px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .enter-right, .enter-fade, .enter-pop, .enter-sub, .toast { animation: none; } }
