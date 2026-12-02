@@ -19,12 +19,12 @@
   controller they show the PlayStation symbols.
 - Every pop-up and dialog (updates, sign-in, PIN, disconnect) uses the same card and buttons.
 
-## 0.2.1
-
 **Fixes**
 - Dekkimon no longer closes right after it starts on a Steam Deck without FFmpeg 8: the package
-  now includes the FFmpeg libraries it needs. Thanks to cupa for the fix
+  now includes the FFmpeg libraries it needs. Thanks to @cupa for the fix
   ([#3](https://github.com/GabrieleLozupone/dekkimon/pull/3)).
+- Settings explain why a game can start in SDR: games choose HDR or SDR when they launch,
+  based on the TV connected to the PS5, so with that TV off they start in SDR.
 
 **Updates in the app**
 - From now on, Dekkimon tells you when a new version is out, and installs it for you: in Gaming

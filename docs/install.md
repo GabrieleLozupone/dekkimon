@@ -95,7 +95,7 @@ folder. The download is checked against the release's SHA-256 checksums.
 
 ## Update
 
-**In the app (0.2.1 and newer).** When you open Dekkimon and a new version is out, it offers
+**In the app (0.3.0 and newer).** When you open Dekkimon and a new version is out, it offers
 to install it. Press **Update**: it downloads the release, checks it against the release's
 SHA-256 checksums, installs it and restarts, in Gaming Mode too. Your settings, consoles and PSN
 sign-in stay as they are. **Later** asks again the next time you open Dekkimon; **Skip this
