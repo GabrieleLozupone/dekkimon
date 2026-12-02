@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.1
+
+**Fixes**
+- Dekkimon no longer closes right after it starts on a Steam Deck without FFmpeg 8: the package
+  now includes the FFmpeg libraries it needs. Thanks to cupa for the fix
+  ([#3](https://github.com/GabrieleLozupone/dekkimon/pull/3)).
+
+**Updates in the app**
+- From now on, Dekkimon tells you when a new version is out, and installs it for you: in Gaming
+  Mode too, without Desktop Mode or Konsole. It downloads the release, checks it against the
+  release's checksums, and restarts into the new version. You can skip a version, or turn the
+  check off in **Settings › General › Updates**.
+- To get this version itself, run the installer once more (see
+  [Update](https://github.com/GabrieleLozupone/dekkimon/blob/main/docs/install.md#update)).
+
+**HDR on the Steam Deck OLED**
+- Tone mapping now keeps midtones as they are and only compresses the highlights (BT.2390). The
+  console sends no HDR metadata, and the previous curve also darkened midtones.
+- The default peak brightness target is 750 nits, which leaves room for the extra HDR brightness
+  Steam adds above about 75% screen brightness.
+- Custom tone mapping, gamut mapping and contrast recovery settings are now applied. Before,
+  they were ignored.
+
 ## 0.2.0
 
 **Streaming**
