@@ -2,9 +2,9 @@
 
     python3 test/installer/test_installer.py dist/dekkimon-steamdeck.tar.gz
 
-Covers: fresh install, update keeping settings, migrating a legacy "Dekkimon" shortcut that
+Covers: fresh install, update keeping settings, in-app update (--from-app) while the app runs, migrating a legacy "Dekkimon" shortcut that
 points at ~/Applications/chiaki-portal, other shortcuts left untouched, artwork, Steam Input
-layout + configset entry, uninstall (keeps settings) and --purge.
+layout + configset entry, uninstall (keeps settings) and --purge, and the launcher's restart after an update.
 """
 import os, re, shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
@@ -100,6 +100,18 @@ assert (cc / "configset_controller_neptune.vdf").read_text().count('"dekkimon"')
 run(home, "--reset-controls")
 assert (cc / "dekkimon/controller_neptune.vdf").read_text() != "customised"
 
+# 2b) in-app update (--from-app): works while the app runs, Steam is left alone
+vdf_before = (cfg / "shortcuts.vdf").read_bytes()
+fake_app = subprocess.Popen(["bash", "-c", 'exec -a "%s/bin/dekkimon" sleep 60' % dest])
+try:
+    assert run(home, ok=False).returncode != 0, "a normal install must refuse while the app runs"
+    run(home, "--from-app")
+finally:
+    fake_app.kill()
+assert (cfg / "shortcuts.vdf").read_bytes() == vdf_before
+assert (dest / "config/Chiaki/Chiaki.conf").read_text() == "keep"
+assert os.access(dest / "dekkimon.sh", os.X_OK) and not list(dest.glob("*.new"))
+
 # 3) uninstall keeps settings, then purge
 run(home, "--uninstall")
 assert [e[1] for e in read_vdf(cfg / "shortcuts.vdf")] == ["Some Game"]
@@ -126,5 +138,9 @@ dest = home / "Applications/dekkimon"
 subprocess.run(["bash", str(dest / "dekkimon.sh")], env=dict(os.environ, HOME=str(home)), check=True)
 assert (dest / "config/Chiaki/Chiaki.conf").read_text() == "[General]\nlegacy=1\n"
 assert (dest / ".legacy-imported").exists()
+# Exit code 75 (after an in-app update) makes the launcher start the app again.
+(dest / "bin/dekkimon").write_text('#!/bin/sh\n[ -e "$HOME/ran-once" ] && { touch "$HOME/ran-twice"; exit 0; }\ntouch "$HOME/ran-once"; exit 75\n')
+r = subprocess.run(["bash", str(dest / "dekkimon.sh")], env=dict(os.environ, HOME=str(home)))
+assert r.returncode == 0 and (home / "ran-twice").exists(), r.returncode
 shutil.rmtree(home)
 print("installer: all checks passed")

@@ -287,6 +287,7 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     , settings(settings)
     , settings_qml(new QmlSettings(settings, this))
     , wifi_monitor(new WifiMonitor(this))
+    , updater_(new Updater(settings, this))
     , window(window)
 {
     qt_msg_handler = qInstallMessageHandler(msg_handler);
@@ -297,6 +298,7 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     qmlRegisterUncreatableType<QmlSettings>(uri, 1, 0, "ChiakiSettings", {});
     qmlRegisterUncreatableType<StreamSession>(uri, 1, 0, "ChiakiSession", {});
     qmlRegisterUncreatableType<WifiMonitor>(uri, 1, 0, "ChiakiWifi", {});
+    qmlRegisterUncreatableType<Updater>(uri, 1, 0, "ChiakiUpdater", {});
 
     QObject *frame_obj = new QObject();
     frame_thread = new QThread(frame_obj);

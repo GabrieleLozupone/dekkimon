@@ -12,6 +12,8 @@
 #   --reset-controls     replace the Dekkimon Steam Input layout with the recommended one
 #   --reset-artwork      replace the Dekkimon artwork in your Steam library
 #   --yes                don't ask before closing Steam
+#   --from-app           used by the app's own updater: update the files in place while the app
+#                        is running, and leave Steam alone (implies --no-steam --yes)
 #
 # What it does: installs the app in ~/Applications/dekkimon, adds "Dekkimon" to Steam as a
 # non-Steam game with artwork and the recommended Steam Input layout (L4 = PS button,
@@ -27,7 +29,7 @@ DEST="$HOME/Applications/dekkimon"
 DESKTOP_FILE="$HOME/.local/share/applications/dekkimon.desktop"
 ASSET="dekkimon-steamdeck.tar.gz"
 
-MODE=install VERSION="" TARBALL="" STEAM=1 RESET_CONTROLS=0 RESET_ARTWORK=0 PURGE=0 YES=0
+MODE=install VERSION="" TARBALL="" STEAM=1 RESET_CONTROLS=0 RESET_ARTWORK=0 PURGE=0 YES=0 FROM_APP=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --uninstall) MODE=uninstall ;;
@@ -38,7 +40,8 @@ while [ $# -gt 0 ]; do
         --reset-controls) RESET_CONTROLS=1 ;;
         --reset-artwork) RESET_ARTWORK=1 ;;
         --yes|-y) YES=1 ;;
-        -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --from-app) FROM_APP=1 STEAM=0 YES=1 ;;
+        -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
@@ -349,7 +352,9 @@ NEW_VERSION="$(cat "$PKG/VERSION")"
 
 OLD_VERSION=""
 [ -f "$DEST/VERSION" ] && OLD_VERSION="$(cat "$DEST/VERSION")"
-app_running && die "Dekkimon is running. Close it first, then run the installer again."
+# The app's updater runs this while the app is open: the old files are only renamed and
+# removed, which a running program doesn't notice, and the launcher restarts it afterwards.
+[ "$FROM_APP" = 1 ] || ! app_running || die "Dekkimon is running. Close it first, then run the installer again."
 
 if [ -n "$OLD_VERSION" ]; then say "Updating Dekkimon $OLD_VERSION -> $NEW_VERSION"
 else say "Installing Dekkimon $NEW_VERSION in $DEST"; fi
@@ -366,8 +371,11 @@ for item in bin lib share; do
     mv "$DEST/$item.new" "$DEST/$item"
     rm -rf "$DEST/$item.old"
 done
+# Through a new file and a rename: bash reads a script while it runs, so a launcher that is
+# running right now (in-app update) must keep its own copy rather than see it rewritten.
 for f in dekkimon.sh dekkimon-install.sh VERSION COPYING README.txt; do
-    install -m "$( [ "${f##*.}" = sh ] && echo 755 || echo 644 )" "$PKG/$f" "$DEST/$f"
+    install -m "$( [ "${f##*.}" = sh ] && echo 755 || echo 644 )" "$PKG/$f" "$DEST/$f.new"
+    mv -f "$DEST/$f.new" "$DEST/$f"
 done
 
 mkdir -p "$(dirname "$DESKTOP_FILE")"

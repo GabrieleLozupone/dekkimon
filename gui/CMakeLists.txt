@@ -52,6 +52,8 @@ set(SOURCE_FILES
 	src/psnphonelogin.cpp
 	include/wifimonitor.h
 	src/wifimonitor.cpp
+	include/updater.h
+	src/updater.cpp
 	include/qrimageprovider.h
 	src/qrimageprovider.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/../third-party/qrcodegen/qrcodegen.cpp

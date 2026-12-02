@@ -7,6 +7,7 @@
 #include "qmlsettings.h"
 #include "psnphonelogin.h"
 #include "wifimonitor.h"
+#include "updater.h"
 
 #include <QObject>
 #include <QMutex>
@@ -83,6 +84,7 @@ class QmlBackend : public QObject
     Q_PROPERTY(QmlMainWindow* window READ qmlWindow CONSTANT)
     Q_PROPERTY(QmlSettings* settings READ qmlSettings CONSTANT)
     Q_PROPERTY(WifiMonitor* wifi READ wifi CONSTANT)
+    Q_PROPERTY(Updater* updater READ updater CONSTANT)
     Q_PROPERTY(StreamSession* session READ qmlSession NOTIFY sessionChanged)
     Q_PROPERTY(QList<QmlController*> controllers READ qmlControllers NOTIFY controllersChanged)
     Q_PROPERTY(bool discoveryEnabled READ discoveryEnabled WRITE setDiscoveryEnabled NOTIFY discoveryEnabledChanged)
@@ -120,6 +122,7 @@ public:
     QmlMainWindow *qmlWindow() const;
     QmlSettings *qmlSettings() const;
     WifiMonitor *wifi() const { return wifi_monitor; }
+    Updater *updater() const { return updater_; }
     StreamSession *qmlSession() const;
     QList<QmlController*> qmlControllers() const;
 
@@ -299,6 +302,7 @@ private:
     Settings *settings = {};
     QmlSettings *settings_qml = {};
     WifiMonitor *wifi_monitor = {};
+    Updater *updater_ = {};
     PsnPhoneLogin *psn_phone_login = {};
     QString psn_online_id_token; // token the online ID was last requested for (one request per token)
     QmlMainWindow *window = {};

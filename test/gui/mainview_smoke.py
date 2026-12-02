@@ -36,6 +36,17 @@ QtObject {
  property bool discoveryEnabled: true
  property var controllers: []
  property var session: null
+ property QtObject updater: QtObject {
+  property bool supported: true
+  property int state: 0
+  property bool interactive: false
+  property string currentVersion: "0.2.1"
+  property string latestVersion: ""
+  property string notes: ""
+  property real progress: 0
+  property string error: ""
+  function check(manual) {}
+ }
  property var window: ({ directStream: false, videoMode: 0, videoPreset: 2, ZoomFactor: 0 })
  property QtObject settings: QtObject {
   property int audioVolume: 100

@@ -93,6 +93,17 @@ QtObject {
  property bool discoveryEnabled: true
  property var controllers: [{ playStation: false }]
  property var session: null
+ property QtObject updater: QtObject {
+  property bool supported: true
+  property int state: 0
+  property bool interactive: false
+  property string currentVersion: "0.2.1"
+  property string latestVersion: ""
+  property string notes: ""
+  property real progress: 0
+  property string error: ""
+  function check(manual) {}
+ }
  property QtObject wifi: QtObject {
   property bool active: false
   property string kind: "wifi"

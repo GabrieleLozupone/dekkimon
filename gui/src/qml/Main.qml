@@ -250,6 +250,43 @@ Item {
         stack.push(controllerMappingDialogComponent)
     }
 
+    // In-app updates: offer them on the home screens, never over a stream. A check the user
+    // started from Settings also reports "up to date" and errors.
+    function maybeShowUpdate() {
+        const u = Chiaki.updater;
+        if (updateDialog.opened || Chiaki.session)
+            return;
+        const s = u.state;
+        if (s === ChiakiUpdater.Available || s === ChiakiUpdater.Ready
+                || (u.interactive && s !== ChiakiUpdater.Idle))
+            updateDialog.open();
+    }
+
+    Connections {
+        target: Chiaki.updater
+        function onStateChanged() { root.maybeShowUpdate(); }
+    }
+
+    Connections {
+        target: Chiaki
+        function onSessionChanged() {
+            if (Chiaki.session) {
+                // A stream started (e.g. auto-connect): get out of the way; a download goes on.
+                if (updateDialog.opened && Chiaki.updater.state !== ChiakiUpdater.Installing)
+                    updateDialog.close();
+            } else {
+                root.maybeShowUpdate();
+            }
+        }
+    }
+
+    // Check a few seconds after start, so it doesn't compete with console discovery.
+    Timer {
+        interval: 4000
+        running: Chiaki.updater.supported && Chiaki.settings.updateCheck
+        onTriggered: Chiaki.updater.check(false)
+    }
+
     Component.onCompleted: {
         if (Chiaki.session)
             stack.replace(stack.get(0), streamViewComponent, {}, StackView.Immediate);
@@ -524,6 +561,10 @@ Item {
 
     ConfirmDialog {
         id: confirmDialog
+    }
+
+    UpdateDialog {
+        id: updateDialog
     }
 
     RemindDialog {

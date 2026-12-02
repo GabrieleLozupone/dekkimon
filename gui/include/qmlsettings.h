@@ -35,6 +35,7 @@ class QmlSettings : public QObject
     Q_PROPERTY(float hapticOverride READ hapticOverride WRITE setHapticOverride NOTIFY hapticOverrideChanged)
     Q_PROPERTY(int displayTargetContrast READ displayTargetContrast WRITE setDisplayTargetContrast NOTIFY displayTargetContrastChanged)
     Q_PROPERTY(int displayTargetPeak READ displayTargetPeak WRITE setDisplayTargetPeak NOTIFY displayTargetPeakChanged)
+    Q_PROPERTY(bool updateCheck READ updateCheck WRITE setUpdateCheck NOTIFY updateCheckChanged)
     Q_PROPERTY(int displayTargetPrim READ displayTargetPrim WRITE setDisplayTargetPrim NOTIFY displayTargetPrimChanged)
     Q_PROPERTY(int displayTargetTrc READ displayTargetTrc WRITE setDisplayTargetTrc NOTIFY displayTargetTrcChanged)
     Q_PROPERTY(bool fullscreenDoubleClick READ fullscreenDoubleClick WRITE setFullscreenDoubleClick NOTIFY fullscreenDoubleClickChanged)
@@ -189,6 +190,8 @@ public:
 
     int displayTargetPeak() const;
     void setDisplayTargetPeak(int peak);
+    bool updateCheck() const;
+    void setUpdateCheck(bool enabled);
 
     int displayTargetPrim() const;
     void setDisplayTargetPrim(int prim);
@@ -659,6 +662,7 @@ signals:
     void codecRemotePS5Changed();
     void vulkanDeferredSwapChanged();
     void displayTargetPeakChanged();
+    void updateCheckChanged();
     void displayTargetContrastChanged();
     void displayTargetPrimChanged();
     void displayTargetTrcChanged();

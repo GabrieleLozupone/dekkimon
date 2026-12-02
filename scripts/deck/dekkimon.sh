@@ -72,4 +72,11 @@ wait "$chiaki_pid"
 status=$?
 # wait returns early when a trapped signal arrives; wait again for the real exit.
 kill -0 "$chiaki_pid" 2>/dev/null && wait "$chiaki_pid" && status=$?
+# 75: the app installed an update and asks to be started again (Updater::RestartExitCode).
+# exec keeps this process, so in Gaming Mode Steam sees the same game still running, and the
+# launcher that runs is the new one the update installed.
+if [ "$status" = 75 ]; then
+    echo "# restarting after an update" >>"$LOG"
+    exec "$APP_DIR/dekkimon.sh" "$@"
+fi
 exit "$status"

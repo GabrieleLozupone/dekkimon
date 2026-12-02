@@ -1223,6 +1223,29 @@ bool Settings::IsSteamDeckOled()
 	return oled;
 }
 
+bool Settings::GetUpdateCheck() const
+{
+	return settings.value("settings/update_check", true).toBool();
+}
+
+void Settings::SetUpdateCheck(bool enabled)
+{
+	settings.setValue("settings/update_check", enabled);
+}
+
+QString Settings::GetSkippedUpdate() const
+{
+	return settings.value("settings/update_skipped").toString();
+}
+
+void Settings::SetSkippedUpdate(const QString &version)
+{
+	if (version.isEmpty())
+		settings.remove("settings/update_skipped");
+	else
+		settings.setValue("settings/update_skipped", version);
+}
+
 int Settings::GetDisplayTargetTrc() const
 {
 	return settings.value("settings/display_target_trc", 0).toInt();

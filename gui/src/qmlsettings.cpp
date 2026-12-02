@@ -489,6 +489,17 @@ void QmlSettings::setDisplayTargetContrast(int contrast)
     emit displayTargetContrastChanged();
 }
 
+bool QmlSettings::updateCheck() const
+{
+    return settings->GetUpdateCheck();
+}
+
+void QmlSettings::setUpdateCheck(bool enabled)
+{
+    settings->SetUpdateCheck(enabled);
+    emit updateCheckChanged();
+}
+
 int QmlSettings::displayTargetPeak() const
 {
     return settings->GetDisplayTargetPeak();
@@ -1930,6 +1941,7 @@ void QmlSettings::refreshAllKeys()
 #endif
     emit displayTargetContrastChanged();
     emit displayTargetPeakChanged();
+    emit updateCheckChanged();
     emit displayTargetPrimChanged();
     emit displayTargetTrcChanged();
     emit fullscreenDoubleClickChanged();

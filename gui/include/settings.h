@@ -355,6 +355,13 @@ class Settings : public QObject
 		// 750 nits and BT.2390 tone mapping (tuned on that screen).
 		static bool IsSteamDeckOled();
 
+		// In-app updates: look for a new release when the app starts, and a version the user
+		// chose to skip (not offered again automatically).
+		bool GetUpdateCheck() const;
+		void SetUpdateCheck(bool enabled);
+		QString GetSkippedUpdate() const;
+		void SetSkippedUpdate(const QString &version);
+
 		int GetDisplayTargetTrc() const;
 		void SetDisplayTargetTrc(int trc);
 
