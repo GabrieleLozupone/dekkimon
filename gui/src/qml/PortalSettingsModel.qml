@@ -77,6 +77,7 @@ QtObject {
     function colorHdrPage() {
         return [
             header(qsTr("HDR brightness")),
+            note(qsTr("Games choose HDR or SDR when they start, based on the TV connected to the PS5. If that TV is off, they start in SDR even with HDR set to Always On. For HDR, start the game with the TV on.")),
             {
                 type: "choice", icon: "hdr", label: qsTr("Peak brightness"),
                 detail: qsTr("The brightest highlight the picture is mapped to."),
@@ -245,7 +246,7 @@ QtObject {
               items: () => m.colorAdjustmentPage() },
             header(qsTr("HDR")),
             { type: "page", icon: "hdr", label: qsTr("Tone mapping & peak detection"), detail: qsTr("Also available from Color & HDR."),
-              items: () => m.colorHdrPage().slice(6, 11) },
+              items: () => m.colorHdrPage().slice(7, 12) },
             header(qsTr("Advanced")),
             { type: "page", label: qsTr("Scaling details"), detail: qsTr("Per-plane scalers, downscaling and anti-ringing."), items: () => m.scalingPage() },
             { type: "page", label: qsTr("Sigmoidization"), detail: qsTr("Reduces ringing when upscaling."),

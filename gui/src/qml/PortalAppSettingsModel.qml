@@ -182,7 +182,9 @@ QtObject {
                       : [qsTr("H.264"), [qsTr("H.265"), qsTr("Default.")], [qsTr("H.265 HDR"), qsTr("HDR picture when the PS5 outputs HDR.")]]);
               },
               get: () => Chiaki.settings[key("codec")],
-              set: i => Chiaki.settings[key("codec")] = i }
+              set: i => Chiaki.settings[key("codec")] = i },
+            note(qsTr("Games started while the PS5's TV is off run in SDR. Start them with the TV on for HDR."),
+                 () => m.streamConsole === 1 && Chiaki.settings.rendererBackend !== 1 && Chiaki.settings[key("codec")] === 2)
         ];
     }
     function streaming() {
