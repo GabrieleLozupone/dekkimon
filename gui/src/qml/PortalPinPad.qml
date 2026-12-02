@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import "controls" as C
+import "controls/Theme.js" as T
 
 FocusScope {
     id: pad
@@ -39,13 +41,17 @@ FocusScope {
             spacing: 12
             Repeater {
                 model: 4
-                Rectangle {
+                // PIN boxes: the next one to fill has the ring; filled ones show a white dot.
+                C.FocusSurface {
                     required property int index
-                    width: 56; height: 64; radius: 14
-                    color: "#1a1e27"
-                    border.width: index === pad.text.length ? 2 : 0
-                    border.color: "#e3efff"
-                    Text { anchors.centerIn: parent; text: index < pad.text.length ? "•" : ""; color: "white"; font.pixelSize: 30 }
+                    width: 60; height: 68; radius: T.rTile
+                    focused: index === pad.text.length
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: parent.index < pad.text.length
+                        width: 14; height: 14; radius: 7
+                        color: T.text
+                    }
                 }
             }
         }
@@ -66,16 +72,16 @@ FocusScope {
                     focusPolicy: Qt.NoFocus
                     text: index === 9 ? qsTr("Delete") : index === 10 ? "0" : index === 11 ? qsTr("Continue") : String(index+1)
                     enabled: index !== 11 || pad.acceptableInput
-                    background: Rectangle {
-                        radius: 16
-                        color: digit.index === pad.selectedKey ? "#24344c" : digit.hovered ? "#222833" : "#1a1e27"
-                        border.width: digit.index === pad.selectedKey ? 2 : 0
-                        border.color: "#e3efff"
+                    background: C.FocusSurface {
+                        radius: T.rTile
+                        focused: digit.index === pad.selectedKey
+                        hovered: digit.hovered
                         opacity: digit.enabled ? 1 : 0.45
                     }
                     contentItem: Text {
-                        text: digit.text; color: digit.enabled ? "#ffffff" : "#888394"
-                        font.pixelSize: digit.index === 9 || digit.index === 11 ? 16 : 26
+                        text: digit.text; color: digit.enabled ? T.text : T.text3
+                        font.pixelSize: digit.index === 9 || digit.index === 11 ? 19 : 28
+                        font.weight: Font.Medium
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     }
                     onClicked: { pad.selectedKey = index; pad.forceActiveFocus(); pad.activate(index); }

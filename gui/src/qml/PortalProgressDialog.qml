@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import "controls" as C
+import "controls/Theme.js" as T
+import org.streetpea.chiaking
 
 // Portal-style card for a running task with a log (console registration, Steam shortcut).
 // While `busy`, the single button reads "Cancel"; when done it reads "Close". Up/Down scroll
@@ -21,14 +23,15 @@ Dialog {
     y: Math.round((root.height - height) / 2)
     modal: true
     closePolicy: Popup.NoAutoClose
-    padding: 32
+    padding: 36
     topPadding: 8
-    Overlay.modal: Rectangle { color: "#b3050810" }
-    background: Rectangle {
-        radius: 26
-        color: "#161a22"
-        border.width: 1
-        border.color: "#2b3140"
+    Overlay.modal: C.Backdrop { source: root.contentItem || root }
+    background: C.GlassBackground {
+        radius: T.rCard
+        source: Chiaki.session ? null : (root.contentItem || root)
+        sourceRect: Qt.rect(dialog.x, dialog.y, dialog.width, dialog.height)
+        tint: T.glassModal
+        solidTint: T.glassModalSolid
     }
     header: RowLayout {
         spacing: 14
@@ -38,15 +41,16 @@ Dialog {
             Layout.preferredWidth: 34; Layout.preferredHeight: 34
             running: dialog.busy
             visible: dialog.busy
-            Material.accent: "#8fb8ff"
+            Material.accent: "#ffffff"
         }
         Label {
             Layout.fillWidth: true
             Layout.topMargin: 28; Layout.bottomMargin: 6; Layout.rightMargin: 32
             text: dialog.title
             elide: Text.ElideRight
-            font.pixelSize: 26
-            color: "#ffffff"
+            font.pixelSize: 31
+            font.weight: Font.Medium
+            color: T.text
         }
     }
     onOpened: button.forceActiveFocus(Qt.TabFocusReason)
@@ -62,7 +66,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 16
-            color: "#0e1117"
+            color: "#38000000"
             Flickable {
                 id: flick
                 anchors.fill: parent
@@ -81,7 +85,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     font.pixelSize: 15
                     lineHeight: 1.2
-                    color: "#c9c5d8"
+                    color: T.text2
                 }
             }
         }

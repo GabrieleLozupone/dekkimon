@@ -51,5 +51,11 @@
     <file>controls/TextField.qml</file>
     <file>controls/SpatialNav.js</file>
     <file>controls/DialogButton.qml</file>
+    <file>controls/Icon.qml</file>
+    <file>controls/Theme.js</file>
+    <file>controls/GlassBackground.qml</file>
+    <file>controls/Backdrop.qml</file>
+    <file>controls/Glyph.qml</file>
+    <file>controls/FocusSurface.qml</file>
   </qresource>
 </RCC>

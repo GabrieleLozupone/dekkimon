@@ -5,6 +5,7 @@ import QtQuick.Controls.Material
 import org.streetpea.chiaking
 import "controls" as C
 import "controls/ConnectionText.js" as Conn
+import "controls/Theme.js" as T
 
 // Shared quick-settings sidebar (home drawer and in-stream menu).
 // Page 1: two large tiles, connection card, volume/microphone, navigation rows.
@@ -12,11 +13,13 @@ import "controls/ConnectionText.js" as Conn
 FocusScope {
     id: panel
     Material.theme: Material.Dark
-    Material.accent: "#cfe3ff"
-    Material.foreground: "#f4f2fa"
+    Material.accent: "#ffffff"
+    Material.foreground: T.text
     // Arrow-key navigation stays inside the panel (controls/SpatialNav.js).
     property bool spatialNavScope: true
     property bool streaming: false
+    // Panel fill. Over the home screen MainView puts a blurred glass behind it and clears this.
+    property color panelColor: T.glassSolid
     property alias initialFocusItem: resume
     property string clockText: Qt.formatTime(new Date(), "h:mm AP")
     signal closeRequested()
@@ -109,17 +112,17 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: "#0c0e13"
-        Rectangle { width: 1; height: parent.height; color: "#232833" }
+        color: panel.panelColor
+        Rectangle { width: 1; height: parent.height; color: T.line }
     }
 
     // Header: clock and link status, as on the handheld.
     Item {
         id: header
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        anchors.leftMargin: 26; anchors.rightMargin: 26
-        height: 72
-        Label { anchors.verticalCenter: parent.verticalCenter; text: panel.clockText; font.pixelSize: 24; color: "#ffffff" }
+        anchors.leftMargin: 30; anchors.rightMargin: 30; anchors.topMargin: 24
+        height: 54
+        Label { anchors.verticalCenter: parent.verticalCenter; text: panel.clockText; font.pixelSize: 25; font.weight: Font.Medium; color: T.text }
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 10
@@ -127,11 +130,11 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Conn.qualityLabel(Chiaki.wifi)
-                color: "#c9c5d8"; font.pixelSize: 16
+                color: T.text2; font.pixelSize: 19
             }
             C.SignalBars {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 22; height: 18
+                width: 26; height: 22
                 level: Conn.bars(Chiaki.wifi)
                 wired: !!Chiaki.wifi && Chiaki.wifi.kind === "wired"
             }
@@ -144,42 +147,32 @@ FocusScope {
         property string iconName
         property string detail
         Layout.fillWidth: true
-        Layout.preferredHeight: 156
-        background: Rectangle {
-            radius: 18
-            color: tile.activeFocus ? "#24344c" : tile.hovered ? "#222833" : "#1a1e27"
-            border.width: tile.activeFocus ? 2 : 0
-            border.color: "#e3efff"
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Rectangle {
-                anchors.fill: parent; radius: parent.radius
-                visible: tile.activeFocus
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "#00ffffff" }
-                    GradientStop { position: 1; color: "#14569dff" }
-                }
-            }
-        }
-        contentItem: Item {
-            Image {
+        // Two equal columns whatever the labels.
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: T.tileHeight
+        padding: 18
+        background: C.FocusSurface { radius: T.rTile; focused: tile.activeFocus; hovered: tile.hovered }
+        contentItem: Column {
+            spacing: 12
+            topPadding: Math.max(0, (tile.availableHeight - implicitHeight) / 2)
+            C.Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.12
-                width: 52; height: 52; sourceSize: Qt.size(104, 104)
-                source: "qrc:/icons/portal/" + tile.iconName + ".svg"
+                width: 46; height: 46
+                name: tile.iconName
+                filled: tile.activeFocus
             }
             Column {
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 2
                 width: parent.width
                 spacing: 2
                 Text {
                     width: parent.width
-                    text: tile.text; color: "#ffffff"; font.pixelSize: 17
+                    text: tile.text; color: T.text; font.pixelSize: 20; font.weight: Font.Medium
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 }
                 Text {
                     width: parent.width
                     visible: text
-                    text: tile.detail; color: "#a9a5ba"; font.pixelSize: 13
+                    text: tile.detail; color: T.text2; font.pixelSize: 15
                     horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 }
             }
@@ -192,51 +185,44 @@ FocusScope {
         property bool toggle: false
         property bool on: false
         Layout.fillWidth: true
-        Layout.preferredHeight: 72
+        Layout.preferredHeight: T.quickRowHeight
         leftPadding: 22; rightPadding: 20
-        background: Rectangle {
-            radius: 16
-            color: row.activeFocus ? "#24344c" : row.hovered ? "#222833" : "#1a1e27"
-            border.width: row.activeFocus ? 2 : 0
-            border.color: "#e3efff"
-            opacity: row.enabled ? 1 : 0.5
-            Behavior on color { ColorAnimation { duration: 120 } }
-        }
+        background: C.FocusSurface { focused: row.activeFocus; hovered: row.hovered; opacity: row.enabled ? 1 : 0.5 }
         contentItem: RowLayout {
-            spacing: 18
-            Image {
+            spacing: 16
+            C.Icon {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                sourceSize: Qt.size(60, 60)
-                source: "qrc:/icons/portal/" + row.iconName + ".svg"
+                name: row.iconName
+                filled: row.activeFocus
             }
             Text {
                 Layout.fillWidth: true
-                text: row.text; color: "#ffffff"; font.pixelSize: 17
+                text: row.text; color: T.text; font.pixelSize: 21; font.weight: Font.Medium
                 elide: Text.ElideRight
             }
             Text {
                 visible: !row.toggle && text
-                text: row.value; color: "#a9a5ba"; font.pixelSize: 15
+                text: row.value; color: T.text2; font.pixelSize: 19
             }
-            Image {
+            C.Icon {
                 visible: !row.toggle
-                Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                sourceSize: Qt.size(36, 36)
-                source: "qrc:/icons/portal/chevron.svg"
-                opacity: 0.6
+                Layout.preferredWidth: 24; Layout.preferredHeight: 24
+                Layout.leftMargin: -8
+                name: "chevron"
+                color: T.text2
             }
             Rectangle {
-                // Switch, drawn to match the handheld's pill toggle.
+                // Switch: white track with a dark knob when on.
                 visible: row.toggle
-                Layout.preferredWidth: 52; Layout.preferredHeight: 30
-                radius: 15
-                color: row.on ? "#4c9dff" : "#444b58"
-                Behavior on color { ColorAnimation { duration: 140 } }
+                Layout.preferredWidth: 60; Layout.preferredHeight: 34
+                radius: 17
+                color: row.on ? T.switchOn : T.switchOff
+                Behavior on color { ColorAnimation { duration: 180 } }
                 Rectangle {
-                    width: 24; height: 24; radius: 12
+                    width: 28; height: 28; radius: 14
                     y: 3; x: row.on ? parent.width - width - 3 : 3
-                    color: row.on ? "#ffffff" : "#d6d4de"
-                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    color: row.on ? T.knobOn : T.knobOff
+                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 }
             }
         }
@@ -244,7 +230,7 @@ FocusScope {
 
     StackView {
         id: pages
-        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom; topMargin: 12 }
         clip: true
         initialItem: mainPage
         pushEnter: Transition { NumberAnimation { property: "x"; from: pages.width * 0.3; to: 0; duration: 200; easing.type: Easing.OutCubic }
@@ -262,7 +248,7 @@ FocusScope {
         Flickable {
             id: scroll
             anchors.fill: parent
-            anchors.leftMargin: 22; anchors.rightMargin: 22
+            anchors.leftMargin: 24; anchors.rightMargin: 24
             contentHeight: controls.height + 24
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -293,18 +279,12 @@ FocusScope {
                     id: connectionCard
                     visible: Conn.shown(Chiaki.wifi)
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 76
+                    Layout.preferredHeight: T.quickRowHeight
                     leftPadding: 22; rightPadding: 20
                     Accessible.name: qsTr("Connection")
-                    background: Rectangle {
-                        radius: 16
-                        color: connectionCard.activeFocus ? "#24344c" : connectionCard.hovered ? "#222833" : "#1a1e27"
-                        border.width: connectionCard.activeFocus ? 2 : 0
-                        border.color: "#e3efff"
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                    }
+                    background: C.FocusSurface { focused: connectionCard.activeFocus; hovered: connectionCard.hovered }
                     contentItem: RowLayout {
-                        spacing: 18
+                        spacing: 16
                         C.SignalBars {
                             Layout.preferredWidth: 28; Layout.preferredHeight: 22
                             level: Conn.bars(Chiaki.wifi)
@@ -316,7 +296,7 @@ FocusScope {
                             Text {
                                 width: parent.width
                                 text: Conn.summary(Chiaki.wifi)
-                                color: "#ffffff"; font.pixelSize: 17; elide: Text.ElideRight
+                                color: T.text; font.pixelSize: 21; font.weight: Font.Medium; elide: Text.ElideRight
                             }
                             Text {
                                 width: parent.width
@@ -324,39 +304,35 @@ FocusScope {
                                     ? qsTr("Stream %1 Mbps · %2% loss").arg(Number(Chiaki.session.measuredBitrate || 0).toFixed(1))
                                         .arg((Number(Chiaki.session.averagePacketLoss || 0) * 100).toFixed(1))
                                     : (Conn.band(Chiaki.wifi) || qsTr("Connection details"))
-                                color: "#a9a5ba"; font.pixelSize: 14; elide: Text.ElideRight
+                                color: T.text2; font.pixelSize: 16; elide: Text.ElideRight
                             }
                         }
                         Rectangle {
                             // Amber dot when there is advice on the Connection page.
                             visible: Conn.tips(Chiaki.wifi, Chiaki.settings).length > 0
                             Layout.preferredWidth: 10; Layout.preferredHeight: 10
-                            radius: 5; color: "#f0c585"
+                            radius: 5; color: T.warn
                         }
-                        Image {
-                            Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                            sourceSize: Qt.size(36, 36)
-                            source: "qrc:/icons/portal/chevron.svg"
-                            opacity: 0.6
+                        C.Icon {
+                            Layout.preferredWidth: 24; Layout.preferredHeight: 24
+                            name: "chevron"
+                            color: T.text2
                         }
                     }
                     onClicked: { pages.lastMainFocus = connectionCard; panel.openConnectionPage(); }
                 }
-                Rectangle {
+                C.FocusSurface {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 72
-                    radius: 16
-                    color: volume.activeFocus ? "#24344c" : "#1a1e27"
-                    border.width: volume.activeFocus ? 2 : 0
-                    border.color: "#e3efff"
+                    Layout.preferredHeight: T.quickRowHeight
+                    focused: volume.activeFocus
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 22; anchors.rightMargin: 14
-                        spacing: 10
-                        Image {
+                        anchors.leftMargin: 22; anchors.rightMargin: 18
+                        spacing: 14
+                        C.Icon {
                             Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                            sourceSize: Qt.size(60, 60)
-                            source: "qrc:/icons/portal/volume.svg"
+                            name: "volume"
+                            filled: volume.activeFocus
                         }
                         C.Slider {
                             id: volume
@@ -432,18 +408,17 @@ FocusScope {
         property string title
         signal back()
         spacing: 14
-        Layout.bottomMargin: 10
+        Layout.preferredHeight: 56
+        Layout.bottomMargin: 6
         RoundButton {
-            Layout.preferredWidth: 46; Layout.preferredHeight: 46
+            Layout.preferredWidth: 50; Layout.preferredHeight: 50
             focusPolicy: Qt.NoFocus
-            icon.source: "qrc:/icons/portal/back.svg"
-            icon.width: 22; icon.height: 22
-            icon.color: "#ffffff"
-            background: Rectangle { radius: 23; color: "#232a36" }
+            contentItem: C.Icon { name: "back"; size: 26 }
+            background: Rectangle { radius: 25; color: parent.hovered ? T.tileHover : T.tile }
             onClicked: pageHeader.back()
             Accessible.name: qsTr("Back")
         }
-        Label { text: pageHeader.title; font.pixelSize: 26; color: "#ffffff" }
+        Label { Layout.fillWidth: true; text: pageHeader.title; font.pixelSize: 25; font.weight: Font.Medium; color: T.text; elide: Text.ElideRight }
     }
 
     // Large choice row used by the Leave page.
@@ -453,27 +428,21 @@ FocusScope {
         property string detail
         Layout.fillWidth: true
         Layout.preferredHeight: Math.max(84, choiceText.implicitHeight + 28)
-        leftPadding: 20; rightPadding: 20
-        background: Rectangle {
-            radius: 16
-            color: choice.activeFocus ? "#24344c" : choice.hovered ? "#222833" : "#1a1e27"
-            border.width: choice.activeFocus ? 2 : 0
-            border.color: "#e3efff"
-            Behavior on color { ColorAnimation { duration: 120 } }
-        }
+        leftPadding: 22; rightPadding: 20
+        background: C.FocusSurface { focused: choice.activeFocus; hovered: choice.hovered }
         contentItem: RowLayout {
             spacing: 18
-            Image {
-                Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                sourceSize: Qt.size(68, 68)
-                source: "qrc:/icons/portal/" + choice.iconName + ".svg"
+            C.Icon {
+                Layout.preferredWidth: 32; Layout.preferredHeight: 32
+                name: choice.iconName
+                filled: choice.activeFocus
             }
             Column {
                 id: choiceText
                 Layout.fillWidth: true
                 spacing: 4
-                Text { width: parent.width; text: choice.text; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                Text { width: parent.width; text: choice.detail; color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap; visible: text }
+                Text { width: parent.width; text: choice.text; color: T.text; font.pixelSize: 21; font.weight: Font.Medium; elide: Text.ElideRight }
+                Text { width: parent.width; text: choice.detail; color: T.text2; font.pixelSize: 16; wrapMode: Text.WordWrap; visible: text }
             }
         }
     }
@@ -495,8 +464,8 @@ FocusScope {
             StackView.onActivated: Qt.callLater(() => (picture.lastFocus || fitChoice).forceActiveFocus(Qt.TabFocusReason))
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 22; anchors.rightMargin: 22
-                spacing: 12
+                anchors.leftMargin: 24; anchors.rightMargin: 24
+                spacing: 10
                 PageHeader { title: qsTr("Picture & HDR"); onBack: pages.pop() }
                 NavRow {
                     id: fitChoice
@@ -537,8 +506,9 @@ FocusScope {
                     Layout.topMargin: 6
                     text: qsTr("These change how the stream is shown on this device. Sharpness while moving depends on the bitrate and on the game's own motion blur setting.")
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 14
-                    color: "#8f8ba0"
+                    font.pixelSize: 17
+                    lineHeight: 1.3
+                    color: T.text2
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -554,8 +524,8 @@ FocusScope {
             StackView.onActivated: Qt.callLater(() => restChoice.forceActiveFocus(Qt.TabFocusReason))
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 22; anchors.rightMargin: 22
-                spacing: 12
+                anchors.leftMargin: 24; anchors.rightMargin: 24
+                spacing: 10
                 PageHeader { title: qsTr("Leave Remote Play"); onBack: pages.pop() }
                 BigChoice {
                     id: restChoice
@@ -583,8 +553,9 @@ FocusScope {
                     Layout.topMargin: 6
                     text: qsTr("To skip this question, choose an action in Settings › General › When you disconnect.")
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 14
-                    color: "#8f8ba0"
+                    font.pixelSize: 17
+                    lineHeight: 1.3
+                    color: T.text2
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -609,22 +580,8 @@ FocusScope {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 22; anchors.rightMargin: 22
-                spacing: 6
-                RowLayout {
-                    spacing: 14
-                    Layout.bottomMargin: 10
-                    RoundButton {
-                        Layout.preferredWidth: 46; Layout.preferredHeight: 46
-                        focusPolicy: Qt.NoFocus
-                        icon.source: "qrc:/icons/portal/back.svg"
-                        icon.width: 22; icon.height: 22
-                        icon.color: "#ffffff"
-                        background: Rectangle { radius: 23; color: "#232a36" }
-                        onClicked: pages.pop()
-                        Accessible.name: qsTr("Back")
-                    }
-                    Label { text: page.title; font.pixelSize: 26; color: "#ffffff" }
-                }
+                spacing: 10
+                PageHeader { title: page.title; onBack: pages.pop() }
                 Repeater {
                     id: optionRepeater
                     model: page.options
@@ -634,38 +591,35 @@ FocusScope {
                         required property int index
                         readonly property bool chosen: index === page.selected
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(64, optionText.implicitHeight + 24)
+                        Layout.preferredHeight: Math.max(T.quickRowHeight, optionText.implicitHeight + 28)
                         firstInFocusChain: index === 0
                         lastInFocusChain: index === page.options.length - 1
-                        leftPadding: 16; rightPadding: 16
-                        background: Rectangle {
-                            radius: 14
-                            color: option.activeFocus ? "#24344c" : "transparent"
-                            border.width: option.activeFocus ? 2 : 0
-                            border.color: "#e3efff"
-                        }
+                        leftPadding: 22; rightPadding: 20
+                        background: C.FocusSurface { focused: option.activeFocus; hovered: option.hovered }
                         contentItem: RowLayout {
                             spacing: 16
-                            Image {
-                                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                                Layout.alignment: Qt.AlignTop
-                                Layout.topMargin: 4
-                                sourceSize: Qt.size(56, 56)
-                                source: "qrc:/icons/portal/" + option.modelData.icon + ".svg"
-                                opacity: 0.85
-                            }
                             Column {
                                 id: optionText
                                 Layout.fillWidth: true
                                 spacing: 3
-                                Text { width: parent.width; text: option.modelData.label; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                                Text { width: parent.width; text: option.modelData.detail; color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap }
+                                Text { width: parent.width; text: option.modelData.label; color: T.text; font.pixelSize: 21; font.weight: Font.Medium; elide: Text.ElideRight }
+                                Text { width: parent.width; text: option.modelData.detail; color: T.text2; font.pixelSize: 16; wrapMode: Text.WordWrap; visible: text }
                             }
-                            Image {
-                                Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                                sourceSize: Qt.size(60, 60)
-                                source: "qrc:/icons/portal/check.svg"
-                                opacity: option.chosen ? 1 : 0
+                            // Selection circle: white with a check on the chosen option.
+                            Rectangle {
+                                Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                                radius: 17
+                                color: option.chosen ? "#ffffff" : "transparent"
+                                border.width: option.chosen ? 0 : 2
+                                border.color: "#47ffffff"
+                                C.Icon {
+                                    anchors.centerIn: parent
+                                    visible: option.chosen
+                                    width: 20; height: 20
+                                    name: "check"
+                                    filled: true
+                                    color: T.pillFocusText
+                                }
                             }
                         }
                         onClicked: {
@@ -676,11 +630,13 @@ FocusScope {
                 }
                 Label {
                     Layout.fillWidth: true
-                    Layout.topMargin: 14
+                    Layout.topMargin: 8
+                    Layout.leftMargin: 4; Layout.rightMargin: 4
                     text: page.note
                     visible: text
-                    color: "#c9c5d8"
-                    font.pixelSize: 15
+                    color: T.text2
+                    lineHeight: 1.3
+                    font.pixelSize: 17
                     wrapMode: Text.WordWrap
                 }
                 Item { Layout.fillHeight: true }

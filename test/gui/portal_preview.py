@@ -202,13 +202,18 @@ ApplicationWindow {
  property bool initialAsk: true
  property string scene: ""
  property string portalConsoleName: ""
+ // Main.qml: snapshot of the home screen drawn blurred behind full-screen dialogs.
+ property url dialogBackdrop: ""
  function controllerButton(name) { return "image://svg/button-deck#" + name; }
  function showSettingsDialog() {}
  function showManualHostDialog() {}
  function showPSNTokenDialog(auto) {}
  function showSteamShortcutDialog(auto) {}
  function showConsolePinDialog(index) {}
- function showConfirmDialog(title, text, callback) {}
+ function showConfirmDialog(title, text, callback) {
+  confirmDialog.title = title; confirmDialog.text = text; confirmDialog.callback = callback || function() {};
+  confirmDialog.open();
+ }
  property QtObject sampleSession: QtObject {
   property bool connected: true
   property bool muted: false
@@ -271,7 +276,7 @@ ApplicationWindow {
    PortalQuickMenu {
     objectName: "streamMenu"
     anchors.right: parent.right
-    width: Math.min(430, parent.width); height: parent.height
+    width: Math.min(500, parent.width); height: parent.height
     streaming: root.scene !== "home-menu"
     Component.onCompleted: initialFocusItem.forceActiveFocus()
    }
@@ -411,6 +416,16 @@ class Svg(QQuickImageProvider):
         return img
 
 app = QGuiApplication(sys.argv[:1])
+# macOS keeps buttons out of the tab focus chain unless "Full keyboard access" is on, and the
+# spatial navigation walks that chain. Behave like Linux (the Steam Deck).
+if hasattr(app.styleHints(), "setTabFocusBehavior"):
+    app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
+
+# Bundled UI fonts, as main.cpp loads them.
+from PySide6.QtGui import QFontDatabase as _QFDB, QFont as _QFont
+for _f in ("InterVariable.ttf", "MaterialSymbolsRounded.ttf"):
+    _QFDB.addApplicationFont(str(repo / "gui/res/fonts" / _f))
+QGuiApplication.setFont(_QFont("Inter Variable"))
 # Same version text as the app: "<dekkimon.version> (chiaki-ng <CHIAKI_VERSION>)".
 import re as _re
 _cm = (repo / "CMakeLists.txt").read_text(encoding="utf-8")
@@ -438,7 +453,19 @@ def child(name):
 scenes = sys.argv[1:] or ["globe", "home", "connect", "quick", "quick-stream", "pin"]
 
 from PySide6.QtCore import QMetaObject, Q_ARG
+_dialog_scenes = {"settings", "pin", "psn-phone", "color-hdr", "picture", "manual-host", "regist", "profile",
+                  "steam-shortcut", "controller-mapping"}
 def show(name):
+    if name in _dialog_scenes and not window.property("dialogBackdrop").toString():
+        # As Main.pushDialog: the home screen, grabbed at half size just before the dialog opens.
+        QMetaObject.invokeMethod(window, "show", Q_ARG("QVariant", "home"))
+        QTest.qWait(600)
+        globe = child("homeGlobe")
+        globe.parentItem().setProperty("showContent", False)   # only the globe, like MainView.backdropItem
+        QTest.qWait(300)
+        path = out / "_home-backdrop.png"
+        window.grabWindow().scaled(640, 400).save(str(path))
+        window.setProperty("dialogBackdrop", QUrl.fromLocalFile(str(path)))
     QMetaObject.invokeMethod(window, "show", Q_ARG("QVariant", name))
     QTest.qWait(300)
     window.requestActivate()
@@ -510,6 +537,12 @@ for scene in scenes:
         show("globe"); QTest.qWait(800); grab("globe")
     elif scene == "home":
         show("home"); QTest.qWait(900); grab("home")
+    elif scene == "dialog":
+        show("home"); QTest.qWait(600)
+        QMetaObject.invokeMethod(window, "showConfirmDialog", Q_ARG("QVariant", "Leave Remote Play?"),
+                                 Q_ARG("QVariant", "Living room PS5 stays on, so you can come back quickly."), Q_ARG("QVariant", None))
+        QTest.qWait(700); grab("dialog-confirm")
+        key(Qt.Key_Escape, 300)
     elif scene == "quick":
         show("home"); QTest.qWait(300)
         key(Qt.Key_Menu, 450); grab("quick-menu")

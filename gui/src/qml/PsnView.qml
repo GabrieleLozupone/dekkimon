@@ -1,4 +1,5 @@
 import QtQuick
+import "controls/Theme.js" as T
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
@@ -79,7 +80,7 @@ Rectangle {
         Label {
             id: errorTitleLabel
             width: parent.width
-            color: "#f5f4fb"
+            color: T.text
             font.pixelSize: overlay.compact ? 26 : 36
             font.weight: Font.Light
             wrapMode: Text.Wrap
@@ -96,7 +97,7 @@ Rectangle {
         Label {
             id: errorTextLabel
             width: parent.width
-            color: "#a9a5ba"
+            color: T.text2
             font.pixelSize: overlay.compact ? 15 : 18
             wrapMode: Text.Wrap
         }
@@ -111,7 +112,7 @@ Rectangle {
             bottomMargin: 36
         }
         font.pixelSize: 15
-        color: "#a9a5ba"
+        color: T.text2
         opacity: (view.textVisible && view.allowClose && !view.cancelling) ? 1.0 : 0.0
         visible: opacity
         Behavior on opacity { NumberAnimation { duration: 250 } }

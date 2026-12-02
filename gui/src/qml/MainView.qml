@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import "controls" as C
 import QtQuick.Controls.Material
 
 import org.streetpea.chiaking
@@ -35,6 +36,18 @@ Pane {
         return entries;
     }
     property bool browsingConsoles: false
+    // What Main.pushDialog draws blurred behind full-screen dialogs: the globe, without the UI.
+    readonly property Item backdropItem: homeScreen.globe
+    // Tabs of the top bar: 0 = Remote Play, 1 = Consoles, 2 = Settings (a full-screen page).
+    function showTab(tab) {
+        if (tab === 2) {
+            root.showSettingsDialog();
+            return;
+        }
+        browsingConsoles = tab === 1;
+        homeAction = 0;
+        forceActiveFocus(Qt.TabFocusReason);
+    }
     property int homeAction: 0
     property string selectedKey: ""
     // consoleIndex == availableHosts.length selects the "Add console" card (consoles screen only).
@@ -119,7 +132,7 @@ Pane {
     Keys.onMenuPressed: quickDrawer.open()
     Keys.onReturnPressed: {
         if (!browsingConsoles && homeAction === 1) browsingConsoles = true;
-        else if (!browsingConsoles && homeAction === 2) quickDrawer.open();
+        else if (!browsingConsoles && homeAction === 2) root.showSettingsDialog();
         else if (browsingConsoles) activateConsole(consoleIndex);
         else if (selectedEntry) connectSelected();
         else openManage();
@@ -138,12 +151,13 @@ Pane {
         if (event.modifiers)
             return;
         switch (event.key) {
+        // L1 / R1: Remote Play ⇄ Consoles ⇄ Settings, wrapping around.
         case Qt.Key_PageUp:
-            browsingConsoles = !browsingConsoles;
+            showTab(((browsingConsoles ? 1 : 0) + 2) % 3);
             event.accepted = true;
             break;
         case Qt.Key_PageDown:
-            browsingConsoles = !browsingConsoles;
+            showTab(((browsingConsoles ? 1 : 0) + 1) % 3);
             event.accepted = true;
             break;
         case Qt.Key_F1:
@@ -169,22 +183,51 @@ Pane {
             if (quickDrawer.opened) quickDrawer.close(); else quickDrawer.open();
         }
     }
-    PortalHome {
+    // Home and Consoles share one item: it is what the glass panels blur. The globe stays up
+    // behind the consoles screen, as in the prototype.
+    Item {
+        id: screens
         anchors.fill: parent
-        visible: !consolePane.browsingConsoles
-        consoleName: !consolePane.selectedHost ? "" : Chiaki.settings.streamerMode
-            ? qsTr("Your PlayStation") : (consolePane.selectedHost.name || qsTr("PlayStation"))
-        connectText: consolePane.selectedHost ? consolePane.connectionLabel(consolePane.selectedHost) : qsTr("Set up console")
-        statusText: consolePane.selectedHost ? consolePane.statusLabel(consolePane.selectedHost)
-            : qsTr("Turn on your console or leave it in rest mode, then add it from Consoles.")
-        currentAction: consolePane.homeAction
-        sidebar: quickDrawer.position
-        controllerConnected: Chiaki.controllers.length > 0
-        onHomeRequested: consolePane.homeAction = 0
-        onConnectRequested: { if(consolePane.selectedEntry) consolePane.connectSelected(); else consolePane.openManage(); }
-        onConsolesRequested: { consolePane.browsingConsoles = true; consolePane.forceActiveFocus(); }
-        onQuickMenuRequested: quickDrawer.open()
-        onConnectionRequested: { quickDrawer.open(); quickPanel.openConnectionPage(); }
+        PortalHome {
+            id: homeScreen
+            anchors.fill: parent
+            showContent: !consolePane.browsingConsoles
+            consoleName: !consolePane.selectedHost ? "" : Chiaki.settings.streamerMode
+                ? qsTr("Your PlayStation") : (consolePane.selectedHost.name || qsTr("PlayStation"))
+            connectText: consolePane.selectedHost ? consolePane.connectionLabel(consolePane.selectedHost) : qsTr("Set up console")
+            statusText: consolePane.selectedHost ? consolePane.statusLabel(consolePane.selectedHost)
+                : qsTr("Turn on your console or leave it in rest mode, then add it from Consoles.")
+            currentAction: consolePane.homeAction
+            sidebar: quickDrawer.position
+            controllerConnected: Chiaki.controllers.length > 0
+            onHomeRequested: consolePane.homeAction = 0
+            onConnectRequested: { if(consolePane.selectedEntry) consolePane.connectSelected(); else consolePane.openManage(); }
+            onConsolesRequested: { consolePane.browsingConsoles = true; consolePane.forceActiveFocus(); }
+            onQuickMenuRequested: quickDrawer.open()
+            onSettingsRequested: root.showSettingsDialog()
+            onConnectionRequested: { quickDrawer.open(); quickPanel.openConnectionPage(); }
+        }
+        PortalConsoles {
+            id: consolesView
+            anchors.fill: parent
+            visible: consolePane.browsingConsoles
+            backdrop: homeScreen
+            entries: consolePane.availableHosts
+            currentIndex: Math.max(0, consolePane.consoleIndex)
+            controllerConnected: Chiaki.controllers.length > 0
+            streamerMode: !!Chiaki.settings.streamerMode
+            connectionLabel: host => consolePane.connectionLabel(host)
+            statusLabel: host => consolePane.statusLabel(host)
+            onSelectRequested: index => { consolePane.consoleIndex = index; consolePane.rememberSelection(); consolePane.forceActiveFocus(); }
+            onActivateRequested: index => consolePane.activateConsole(index)
+            onOptionsRequested: consolePane.openOptions()
+            onManageRequested: consolePane.openManage()
+            onBackRequested: { consolePane.browsingConsoles = false; consolePane.homeAction = 0; }
+            onHomeRequested: { consolePane.browsingConsoles = false; consolePane.homeAction = 0; }
+            onQuickMenuRequested: { consolePane.browsingConsoles = false; quickDrawer.open(); }
+            onSettingsRequested: root.showSettingsDialog()
+            onConnectionRequested: { consolePane.browsingConsoles = false; quickDrawer.open(); quickPanel.openConnectionPage(); }
+        }
     }
     // Poll the link while the home screen is up (Chiaki.wifi feeds the corner and the menu).
     Binding {
@@ -237,13 +280,21 @@ Pane {
             }
         }
         Item {
-            width: Math.min(consolePane.width, Math.max(400, Math.round(consolePane.width * 0.37)))
+            id: quickSlide
+            width: Math.min(consolePane.width, Math.max(400, Math.round(consolePane.width * 0.39)))
             height: parent.height
             x: parent.width - width * quickDrawer.position
             MouseArea { anchors.fill: parent }   // swallow taps on the panel background
+            C.GlassBackground {
+                anchors.fill: parent
+                leftEdge: true
+                source: screens
+                sourceRect: Qt.rect(quickSlide.x, 0, quickSlide.width, quickSlide.height)
+            }
             PortalQuickMenu {
                 id: quickPanel
                 anchors.fill: parent
+                panelColor: "transparent"
                 onCloseRequested: quickDrawer.close()
                 onConsolesRequested: { quickDrawer.close(); consolePane.browsingConsoles = true; }
                 onStreamSettingsRequested: { quickDrawer.close(); root.showSettingsDialog(2); }
@@ -251,26 +302,6 @@ Pane {
             }
         }
     }
-    PortalConsoles {
-        id: consolesView
-        anchors.fill: parent
-        visible: consolePane.browsingConsoles
-        entries: consolePane.availableHosts
-        currentIndex: Math.max(0, consolePane.consoleIndex)
-        controllerConnected: Chiaki.controllers.length > 0
-        streamerMode: !!Chiaki.settings.streamerMode
-        connectionLabel: host => consolePane.connectionLabel(host)
-        statusLabel: host => consolePane.statusLabel(host)
-        onSelectRequested: index => { consolePane.consoleIndex = index; consolePane.rememberSelection(); consolePane.forceActiveFocus(); }
-        onActivateRequested: index => consolePane.activateConsole(index)
-        onOptionsRequested: consolePane.openOptions()
-        onManageRequested: consolePane.openManage()
-        onBackRequested: { consolePane.browsingConsoles = false; consolePane.homeAction = 0; }
-        onHomeRequested: { consolePane.browsingConsoles = false; consolePane.homeAction = 0; }
-        onQuickMenuRequested: { consolePane.browsingConsoles = false; quickDrawer.open(); }
-        onConnectionRequested: { consolePane.browsingConsoles = false; quickDrawer.open(); quickPanel.openConnectionPage(); }
-    }
-
     // ---- Console options / Add & manage: a side panel in the quick-menu style ------------
     function openOptions() {
         const host = selectedHost;
@@ -354,14 +385,22 @@ Pane {
             }
         }
         Item {
-            width: Math.min(consolePane.width, Math.max(400, Math.round(consolePane.width * 0.37)))
+            id: actionSlide
+            width: Math.min(consolePane.width, Math.max(400, Math.round(consolePane.width * 0.39)))
             height: parent.height
             x: parent.width - width * actionDrawer.position
             MouseArea { anchors.fill: parent }
+            C.GlassBackground {
+                anchors.fill: parent
+                leftEdge: true
+                source: screens
+                sourceRect: Qt.rect(actionSlide.x, 0, actionSlide.width, actionSlide.height)
+            }
             PortalActionPanel {
                 id: actionPanel
                 objectName: "actionPanel"
                 anchors.fill: parent
+                panelColor: "transparent"
                 onCloseRequested: actionDrawer.close()
             }
         }

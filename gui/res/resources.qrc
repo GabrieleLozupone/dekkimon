@@ -1,4 +1,8 @@
 <RCC>
+  <qresource prefix="/fonts">
+    <file alias="InterVariable.ttf">fonts/InterVariable.ttf</file>
+    <file alias="MaterialSymbolsRounded.ttf">fonts/MaterialSymbolsRounded.ttf</file>
+  </qresource>
   <qresource prefix="/icons">
     <file>settings-20px.svg</file>
     <file>remote-play-controller.svg</file>
@@ -6,6 +10,21 @@
     <file>portal/check.svg</file>
     <file>portal/chevron.svg</file>
     <file>portal/console.svg</file>
+    <file>art/add-console.png</file>
+    <file>art/console-generic-on.png</file>
+    <file>art/console-generic-rest.png</file>
+    <file>art/console-slab-on.png</file>
+    <file>art/console-slab-pro-on.png</file>
+    <file>art/console-slab-pro-rest.png</file>
+    <file>art/console-slab-rest.png</file>
+    <file>art/console-tall-digital-on.png</file>
+    <file>art/console-tall-digital-rest.png</file>
+    <file>art/console-tall-disc-on.png</file>
+    <file>art/console-tall-disc-rest.png</file>
+    <file>art/empty-state.png</file>
+    <file>art/psn-phone-sign-in.png</file>
+    <file>portal/console-filled.svg</file>
+    <file>portal/console-add.svg</file>
     <file>portal/ps5.svg</file>
     <file>portal/controller.svg</file>
     <file>portal/disconnect.svg</file>

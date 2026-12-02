@@ -15,23 +15,23 @@ CheckBox {
     background: Rectangle {
         implicitHeight: 52
         radius: 14
-        color: control.activeFocus ? "#24344c" : control.hovered ? "#222833" : "transparent"
+        color: control.activeFocus ? "#2bffffff" : control.hovered ? "#1cffffff" : "transparent"
         border.width: control.activeFocus ? 2 : 0
-        border.color: "#e3efff"
+        border.color: "#ebffffff"
     }
     // Pill switch, as in the quick menu.
     indicator: Rectangle {
         x: control.leftPadding
         y: (control.height - height) / 2
-        implicitWidth: 48; implicitHeight: 28
-        radius: 14
-        color: control.checked ? "#4c9dff" : "#444b58"
+        implicitWidth: 56; implicitHeight: 32
+        radius: 16
+        color: control.checked ? "#f4f5f8" : "#33ffffff"
         opacity: control.enabled ? 1 : 0.5
         Behavior on color { ColorAnimation { duration: 140 } }
         Rectangle {
-            width: 22; height: 22; radius: 11
+            width: 26; height: 26; radius: 13
             y: 3; x: control.checked ? parent.width - width - 3 : 3
-            color: control.checked ? "#ffffff" : "#d6d4de"
+            color: control.checked ? "#15181f" : "#d9dce3"
             Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
     }

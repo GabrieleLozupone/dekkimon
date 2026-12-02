@@ -14,9 +14,9 @@ ComboBox {
     background: Rectangle {
         implicitHeight: 52
         radius: 14
-        color: control.activeFocus ? "#24344c" : control.hovered ? "#222833" : "#1a1e27"
+        color: control.activeFocus ? "#2bffffff" : control.hovered ? "#1cffffff" : "#13ffffff"
         border.width: control.activeFocus ? 2 : 0
-        border.color: "#e3efff"
+        border.color: "#ebffffff"
         opacity: control.enabled ? 1 : 0.5
         Behavior on color { ColorAnimation { duration: 120 } }
     }

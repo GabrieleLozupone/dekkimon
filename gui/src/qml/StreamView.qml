@@ -7,6 +7,7 @@ import QtQuick.Window
 import org.streetpea.chiaking
 
 import "controls" as C
+import "controls/Theme.js" as T
 
 Item {
     id: view
@@ -17,7 +18,7 @@ Item {
     property list<Item> restoreFocusItems
     readonly property bool useSeparateMenuWindow: Chiaki.window.runtimeRendererBackend === 1
     readonly property int streamMenuHeight: Math.round(view.height)
-    readonly property int streamMenuWidth: Math.min(430, Math.round(view.width))
+    readonly property int streamMenuWidth: Math.min(500, Math.round(view.width))
     readonly property bool streamStatsVisible: Chiaki.settings.showStreamStats && Chiaki.session && !(menuController.open || menuController.closing) && !sessionLoading && !sessionError && !(Chiaki.settings.audioVideoDisabled & 0x02)
     property int separateMenuX: 0
     property int separateMenuY: 0
@@ -199,7 +200,7 @@ Item {
                     bottomMargin: 36
                 }
                 font.pixelSize: 15
-                color: "#a9a5ba"
+                color: T.text2
                 text: {
                     if(Chiaki.settings.dpadTouchEnabled)
                     {
@@ -252,9 +253,9 @@ Item {
             width: Math.min(parent.width - 80, 640)
             height: errorColumn.implicitHeight + 64
             radius: 26
-            color: "#161a22"
+            color: "#e6181b23"
             border.width: 1
-            border.color: "#2b3140"
+            border.color: "#1fffffff"
             ColumnLayout {
                 id: errorColumn
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -278,7 +279,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     font.pixelSize: 17
-                    color: "#c9c5d8"
+                    color: T.text2
                     visible: text
                 }
                 Rectangle {
@@ -289,7 +290,7 @@ Item {
                     radius: 28
                     color: "#ffffff"
                     border.width: 3
-                    border.color: "#8fb8ff"
+                    border.color: "#40ffffff"
                     Row {
                         id: homeRow
                         anchors.centerIn: parent
@@ -522,6 +523,8 @@ Item {
         id: menuContentComponent
         PortalQuickMenu {
             streaming: true
+            // See-through glass while the window draws the blurred video under the panel.
+            panelColor: Chiaki.window.videoBlurActive ? T.glass : T.glassSolid
             onCloseRequested: menuController.close()
             onDisconnectRequested: { if (Chiaki.session) Chiaki.window.close(); else root.showMainView(); }
             onStopRequested: sleep => { menuController.close(); Chiaki.stopSession(sleep); }
@@ -537,7 +540,25 @@ Item {
         x: menuController.open ? parent.width - width : parent.width
         visible: !useSeparateMenuWindow && (menuController.open || menuController.closing)
         enabled: !useSeparateMenuWindow && menuController.open
+        // Blurred video under the panel (drawn by the window below the QML layer); follows
+        // the slide-in, off when the menu is gone.
+        function updateVideoBlur() {
+            // Main.qml combines it with the other blurred surfaces.
+            if (typeof root === "undefined" || root.streamMenuBlurRect === undefined)
+                return;
+            if (!visible) {
+                root.streamMenuBlurRect = Qt.rect(0, 0, 0, 0);
+                return;
+            }
+            const p = mapToItem(null, 0, 0);
+            root.streamMenuBlurRect = Qt.rect(p.x, p.y, width, height);
+        }
+        onXChanged: updateVideoBlur()
+        onWidthChanged: updateVideoBlur()
+        onHeightChanged: updateVideoBlur()
+        Component.onDestruction: if (typeof root !== "undefined" && root.streamMenuBlurRect !== undefined) root.streamMenuBlurRect = Qt.rect(0, 0, 0, 0)
         onVisibleChanged: {
+            updateVideoBlur();
             if (visible)
                 view.grabInput(inlineMenuContent.item ? inlineMenuContent.item.initialFocusItem : null);
         }
@@ -599,11 +620,17 @@ Item {
     Popup {
         id: sessionStopDialog
         property int closeAction: 0
+        property bool spatialNavScope: true
         parent: Overlay.overlay
+        width: Math.min(root.width - 80, 720)
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         modal: true
-        padding: 30
+        padding: 36
+        topPadding: 34
+        // Same card as the other pop-ups; over the stream the window blurs the video behind.
+        Overlay.modal: C.Backdrop { source: root.contentItem || root }
+        background: C.GlassBackground { radius: T.rCard; tint: T.glassModal; solidTint: T.glassModalSolid }
         onAboutToShow: {
             closeAction = 0;
             sessionStopDialogActive = true;
@@ -618,36 +645,37 @@ Item {
         }
 
         ColumnLayout {
+            width: parent.width
+            spacing: 0
             Label {
-                Layout.alignment: Qt.AlignCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Disconnect Session")
-                font.bold: true
-                font.pixelSize: 24
+                font.pixelSize: 31
+                font.weight: Font.Medium
+                color: T.text
             }
 
             Label {
-                Layout.topMargin: 10
-                Layout.alignment: Qt.AlignCenter
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: qsTr("Do you want the Console to go into sleep mode?")
                 font.pixelSize: 20
+                lineHeight: 1.3
+                color: T.text2
             }
 
             RowLayout {
-                Layout.topMargin: 30
-                Layout.alignment: Qt.AlignCenter
-                spacing: 30
+                Layout.topMargin: 26
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
 
-                Button {
+                C.DialogButton {
                     id: sleepButton
-                    Layout.preferredWidth: 200
-                    Layout.minimumHeight: 80
-                    Layout.maximumHeight: 80
                     text: qsTr("Sleep")
-                    font.pixelSize: 24
-                    Material.roundedScale: Material.SmallScale
-                    Material.background: activeFocus ? parent.Material.accent : undefined
-                    KeyNavigation.right: noButton
-                    Keys.onReturnPressed: clicked()
+                    glyph: "cross"
                     Keys.onEscapePressed: sessionStopDialog.close()
                     onVisibleChanged: if (visible) view.grabInput(sleepButton)
                     onClicked: {
@@ -656,17 +684,10 @@ Item {
                     }
                 }
 
-                Button {
+                C.DialogButton {
                     id: noButton
-                    Layout.preferredWidth: 200
-                    Layout.minimumHeight: 80
-                    Layout.maximumHeight: 80
                     text: qsTr("No")
-                    font.pixelSize: 24
-                    Material.roundedScale: Material.SmallScale
-                    Material.background: activeFocus ? parent.Material.accent : undefined
-                    KeyNavigation.left: sleepButton
-                    Keys.onReturnPressed: clicked()
+                    glyph: "moon"
                     Keys.onEscapePressed: sessionStopDialog.close()
                     onClicked: {
                         sessionStopDialog.closeAction = 2;
@@ -676,7 +697,6 @@ Item {
             }
         }
     }
-
     Window {
         id: separateSessionStopWindow
         property int closeAction: 0
@@ -777,17 +797,48 @@ Item {
 
     Dialog {
         id: sessionPinDialog
+        property bool spatialNavScope: true
         parent: Overlay.overlay
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         title: qsTr("Console Login PIN")
         modal: true
         closePolicy: Popup.NoAutoClose
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        padding: 36
+        topPadding: 8
+        Overlay.modal: C.Backdrop { source: root.contentItem || root }
+        background: C.GlassBackground { radius: T.rCard; tint: T.glassModal; solidTint: T.glassModalSolid }
+        header: Label {
+            text: sessionPinDialog.title
+            topPadding: 34; leftPadding: 36; rightPadding: 36; bottomPadding: 4
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 31
+            font.weight: Font.Medium
+            color: T.text
+        }
+        footer: Item {
+            implicitHeight: pinButtons.implicitHeight + 30
+            RowLayout {
+                id: pinButtons
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                spacing: 10
+                C.DialogButton {
+                    text: qsTr("OK")
+                    glyph: "cross"
+                    enabled: pinField.acceptableInput
+                    focusPolicy: Qt.NoFocus
+                    onClicked: sessionPinDialog.accept()
+                }
+                C.DialogButton {
+                    text: qsTr("Cancel")
+                    glyph: "moon"
+                    focusPolicy: Qt.NoFocus
+                    onClicked: sessionPinDialog.reject()
+                }
+            }
+        }
         onAboutToShow: {
-            standardButton(Dialog.Ok).enabled = Qt.binding(function() {
-                return pinField.acceptableInput;
-            });
             pinField.text = "";
             view.grabInput(pinField);
             sessionPinDialogActive = true;
@@ -800,12 +851,11 @@ Item {
         }
         onAccepted: Chiaki.enterPin(pinField.text)
         onRejected: Chiaki.stopSession(false)
-        Material.roundedScale: Material.MediumScale
 
         PortalPinPad {
             id: pinField
             implicitWidth: Math.min(view.width - 80, 460)
-            implicitHeight: Math.min(view.height - 180, 360)
+            implicitHeight: Math.min(view.height - 220, 360)
             onAccepted: sessionPinDialog.accept()
             onCancelled: sessionPinDialog.reject()
         }

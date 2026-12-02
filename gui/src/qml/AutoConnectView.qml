@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 
 import org.streetpea.chiaking
+import "controls" as C
+import "controls/Theme.js" as T
 
 Rectangle {
     id: view
@@ -47,11 +49,11 @@ Rectangle {
         id: infoLabel
         anchors.left: parent.left
         anchors.top: parent.top
-        anchors.leftMargin: parent.width < 800 ? 32 : 64
-        anchors.topMargin: parent.height * 0.14
-        font.pixelSize: parent.width < 800 ? 26 : 36
-        font.weight: Font.Light
-        color: "#f5f4fb"
+        anchors.leftMargin: parent.width < 800 ? 36 : 48
+        anchors.topMargin: parent.height * 0.175
+        font.pixelSize: parent.width < 800 ? 30 : 42
+        font.weight: Font.Medium
+        color: T.text
         opacity: view.allowClose ? 1.0 : 0.0
         visible: opacity
         text: qsTr("Waiting for console...")
@@ -75,19 +77,39 @@ Rectangle {
             running: false
             visible: false
         }
-        Label {
+        // Same glass hint bar as the home screen.
+        Rectangle {
             id: closeMessageLabel
             anchors {
                 left: parent.left
                 bottom: parent.bottom
-                leftMargin: view.width < 800 ? 32 : 64
-                bottomMargin: 36
+                leftMargin: view.width < 800 ? 28 : 40
+                bottomMargin: view.width < 800 ? 18 : 28
             }
-            font.pixelSize: 15
-            color: "#a9a5ba"
-            opacity: textVisible ? 1.0: 0.0
+            height: 66; radius: 33
+            width: hintRow.width + 42
+            color: T.glass
+            border.width: 1; border.color: T.line
+            opacity: textVisible ? 1.0 : 0.0
             visible: opacity
-            text: qsTr("Press %1 to cancel connection").arg(Chiaki.controllers.length ? (root.controllerButton("circle").includes("deck") ? "B" : "Circle") : "escape or right-click")
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Row {
+                id: hintRow
+                anchors.verticalCenter: parent.verticalCenter
+                x: 16
+                spacing: 10
+                C.Glyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Chiaki.controllers.length > 0
+                    name: "moon"
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 20
+                    color: T.text2
+                    text: Chiaki.controllers.length ? qsTr("Cancel") : qsTr("Press Escape or right-click to cancel")
+                }
+            }
         }
     }
 

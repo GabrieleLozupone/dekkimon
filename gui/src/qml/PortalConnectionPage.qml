@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import org.streetpea.chiaking
 import "controls" as C
+import "controls/Theme.js" as T
 import "controls/ConnectionText.js" as Conn
 
 // Connection details, pushed onto the quick menu's page stack: what stream quality to
@@ -29,10 +30,8 @@ FocusScope {
         RoundButton {
             Layout.preferredWidth: 46; Layout.preferredHeight: 46
             focusPolicy: Qt.NoFocus
-            icon.source: "qrc:/icons/portal/back.svg"
-            icon.width: 22; icon.height: 22
-            icon.color: "#ffffff"
-            background: Rectangle { radius: 23; color: "#232a36" }
+            contentItem: C.Icon { name: "back"; size: 26 }
+            background: Rectangle { radius: 23; color: T.tile }
             onClicked: page.backRequested()
             Accessible.name: qsTr("Back")
         }
@@ -60,7 +59,7 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.preferredHeight: verdictColumn.implicitHeight + 36
                 radius: 18
-                color: "#1a1e27"
+                color: T.tile
                 ColumnLayout {
                     id: verdictColumn
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -79,8 +78,8 @@ FocusScope {
                         Layout.fillWidth: true
                         text: Conn.verdict(page.wifi)
                         wrapMode: Text.WordWrap
-                        font.pixelSize: 16
-                        color: "#c9c5d8"
+                        font.pixelSize: 18
+                        color: T.text2
                     }
                 }
             }
@@ -90,15 +89,15 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.preferredHeight: facts.implicitHeight + 24
                 radius: 18
-                color: "#1a1e27"
+                color: T.tile
                 GridLayout {
                     id: facts
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                     anchors.leftMargin: 20; anchors.rightMargin: 20
                     columns: 2
                     rowSpacing: 10; columnSpacing: 16
-                    component Key: Label { color: "#a9a5ba"; font.pixelSize: 15 }
-                    component Val: Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; color: "#ffffff"; font.pixelSize: 15; elide: Text.ElideRight }
+                    component Key: Label { color: T.text2; font.pixelSize: 17 }
+                    component Val: Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; color: "#ffffff"; font.pixelSize: 17; elide: Text.ElideRight }
                     readonly property bool isWifi: !!page.wifi && page.wifi.kind === "wifi"
 
                     Key { text: qsTr("Signal"); visible: facts.isWifi }
@@ -112,7 +111,7 @@ FocusScope {
                         readonly property int mine: Conn.bitrateSetting(Chiaki.settings)
                         readonly property bool tooHigh: !!page.wifi && page.wifi.recommendedBitrate > 0 && mine > page.wifi.recommendedBitrate + 2
                         text: qsTr("%1 Mbps").arg(mine) + (tooHigh ? qsTr("  (above %1)").arg(page.wifi.recommendedBitrate) : "")
-                        color: tooHigh ? "#f0c585" : "#ffffff"
+                        color: tooHigh ? T.warn : "#ffffff"
                     }
                     Key { text: qsTr("Stream now"); visible: page.streaming && !!Chiaki.session }
                     Val {
@@ -128,7 +127,7 @@ FocusScope {
                 visible: page.tipList.length > 0
                 Layout.topMargin: 4
                 text: qsTr("What would help")
-                font.pixelSize: 18; color: "#ffffff"
+                font.pixelSize: 21; color: "#ffffff"
             }
             Repeater {
                 model: page.tipList
@@ -145,7 +144,7 @@ FocusScope {
                         anchors.leftMargin: 16; anchors.rightMargin: 16
                         text: modelData
                         wrapMode: Text.WordWrap
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         color: "#f1e6cf"
                     }
                 }
@@ -155,13 +154,13 @@ FocusScope {
             Label {
                 Layout.topMargin: 4
                 text: qsTr("What each level needs")
-                font.pixelSize: 18; color: "#ffffff"
+                font.pixelSize: 21; color: "#ffffff"
             }
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: levelsGrid.implicitHeight + 24
                 radius: 18
-                color: "#1a1e27"
+                color: T.tile
                 ColumnLayout {
                     id: levelsGrid
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -169,9 +168,9 @@ FocusScope {
                     spacing: 10
                     RowLayout {
                         spacing: 12
-                        Label { Layout.preferredWidth: 118; text: qsTr("Level"); color: "#8f8ba0"; font.pixelSize: 13 }
-                        Label { Layout.fillWidth: true; text: qsTr("Link speed"); color: "#8f8ba0"; font.pixelSize: 13 }
-                        Label { text: qsTr("Bitrate"); color: "#8f8ba0"; font.pixelSize: 13 }
+                        Label { Layout.preferredWidth: 118; text: qsTr("Level"); color: T.text3; font.pixelSize: 15 }
+                        Label { Layout.fillWidth: true; text: qsTr("Link speed"); color: T.text3; font.pixelSize: 15 }
+                        Label { text: qsTr("Bitrate"); color: T.text3; font.pixelSize: 15 }
                     }
                     Repeater {
                         model: Conn.levels()
@@ -182,7 +181,7 @@ FocusScope {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 30
                             radius: 8
-                            color: here ? "#24344c" : "transparent"
+                            color: here ? T.tileFocus : "transparent"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6; anchors.rightMargin: 6
@@ -191,11 +190,11 @@ FocusScope {
                                     Layout.preferredWidth: 112
                                     spacing: 8
                                     C.SignalBars { Layout.preferredWidth: 16; Layout.preferredHeight: 13; level: levelRow.modelData.level }
-                                    Label { text: levelRow.modelData.label; font.pixelSize: 14; color: levelRow.here ? "#ffffff" : "#c9c5d8" }
+                                    Label { text: levelRow.modelData.label; font.pixelSize: 16; color: levelRow.here ? "#ffffff" : T.text2 }
                                     Item { Layout.fillWidth: true }
                                 }
-                                Label { Layout.fillWidth: true; text: levelRow.modelData.link; font.pixelSize: 14; color: levelRow.here ? "#ffffff" : "#c9c5d8" }
-                                Label { text: levelRow.modelData.bitrate; font.pixelSize: 14; color: levelRow.here ? "#ffffff" : "#c9c5d8" }
+                                Label { Layout.fillWidth: true; text: levelRow.modelData.link; font.pixelSize: 16; color: levelRow.here ? "#ffffff" : T.text2 }
+                                Label { text: levelRow.modelData.bitrate; font.pixelSize: 16; color: levelRow.here ? "#ffffff" : T.text2 }
                             }
                         }
                     }
@@ -205,8 +204,8 @@ FocusScope {
                 Layout.fillWidth: true
                 text: qsTr("Link speed is how fast your Wi-Fi radio talks to the router; keep the stream under about a fifth of it. An 80 MHz channel on 5 GHz roughly doubles it.")
                 wrapMode: Text.WordWrap
-                font.pixelSize: 13
-                color: "#8f8ba0"
+                font.pixelSize: 15
+                color: T.text3
             }
         }
     }

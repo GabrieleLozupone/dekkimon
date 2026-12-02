@@ -3,11 +3,16 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import "controls" as C
+import "controls/Theme.js" as T
 import "controls/SpatialNav.js" as Nav
 
 // Portal-style settings browser: a stack of pages, each a list of rows built from plain
 // descriptors (see PortalSettingsModel.qml). Rows only call the getter/setter they are
 // given, so the stored settings and their effect are exactly those of the old dialogs.
+//
+// rail: true (the main Settings) shows the root pages as a category column on the left and
+// the selected category on the right, as in design/ui-prototype. Moving through the column
+// shows that category; → or Ⓐ goes into it, ← or Ⓑ comes back to the column.
 //
 // Descriptor fields (all optional except type/label):
 //   type     "header" | "choice" | "toggle" | "slider" | "page" | "action" | "note"
@@ -28,12 +33,18 @@ import "controls/SpatialNav.js" as Nav
 FocusScope {
     id: ps
     Material.theme: Material.Dark
-    Material.accent: "#cfe3ff"
-    Material.foreground: "#f4f2fa"
+    Material.accent: "#ffffff"
+    Material.foreground: T.text
     property bool spatialNavScope: true
     property string title
     property var items: []
     property string note
+    property bool rail: false
+    // rail: index into railItems of the category shown on the right.
+    property int railIndex: 0
+    // rail: true while the focus is in the category (right side), false in the column.
+    property bool inContent: false
+    readonly property var railItems: rail ? resolve(items).filter(d => d.type === "page" && shown(d)) : []
     readonly property int depth: stack.depth
     signal closeRequested()
 
@@ -43,78 +54,197 @@ FocusScope {
     function resolve(list) { return typeof list === "function" ? list() : (list || []); }
     function shown(d) { return !d.visible || !!d.visible(); }
     function back() {
-        if (stack.depth > 1) stack.pop();
+        if (rail && !inContent) ps.closeRequested();
+        else if (stack.depth > 1) stack.pop();
+        else if (rail) focusRail();
         else ps.closeRequested();
     }
     function openPage(d) {
-        stack.push(listPage, { title: d.label, source: d.items, note: d.note || "" });
+        // In rail mode a root page is a category: select it and go into it.
+        const i = rail ? railItems.indexOf(d) : -1;
+        if (i < 0) {
+            const byLabel = rail ? railItems.findIndex(r => r.label === d.label) : -1;
+            if (byLabel >= 0 && stack.depth <= 1) { openCategory(byLabel); return; }
+            stack.push(listPage, { title: d.label, source: d.items, note: d.note || "" });
+            return;
+        }
+        openCategory(i);
     }
     function openChoice(d) {
         stack.push(choicePage, { descriptor: d });
     }
+    function showCategory(i) {
+        if (!rail || i < 0 || i >= railItems.length) return;
+        const changed = i !== railIndex || stack.depth !== 1;
+        railIndex = i;
+        if (!changed && stack.currentItem) return;
+        const d = railItems[i];
+        stack.replace(null, listPage, { title: d.label, source: d.items, note: d.note || "", isRoot: true });
+    }
+    function openCategory(i) {
+        showCategory(i);
+        inContent = true;
+        Qt.callLater(focusCurrent);
+    }
+    function focusRail() {
+        inContent = false;
+        if (stack.depth > 1) stack.pop(stack.get(0), StackView.Immediate);
+        const item = railRepeater.itemAt(railIndex);
+        if (item) item.forceActiveFocus(Qt.TabFocusReason);
+    }
     function focusCurrent() {
+        if (rail && !inContent) { focusRail(); return; }
         if (stack.currentItem) stack.currentItem.restoreFocus();
     }
-    onActiveFocusChanged: if (activeFocus && stack.currentItem && !stack.currentItem.activeFocus) focusCurrent()
-    Component.onCompleted: stack.push(listPage, { title: ps.title, source: Qt.binding(() => ps.items), note: ps.note, isRoot: true }, StackView.Immediate)
+    onActiveFocusChanged: if (activeFocus && !railColumn.activeFocus && stack.currentItem && !stack.currentItem.activeFocus) focusCurrent()
+    Component.onCompleted: {
+        if (rail) {
+            const d = railItems[railIndex];
+            if (d) stack.push(listPage, { title: d.label, source: d.items, note: d.note || "", isRoot: true }, StackView.Immediate);
+        } else {
+            stack.push(listPage, { title: ps.title, source: Qt.binding(() => ps.items), note: ps.note, isRoot: true }, StackView.Immediate);
+        }
+    }
 
     Keys.onEscapePressed: event => { ps.back(); event.accepted = true; }
     Keys.onBackPressed: event => { ps.back(); event.accepted = true; }
+    // ← past the left edge of a category's rows goes back to the column (never to another
+    // category, as SpatialNav would pick the nearest one).
+    Keys.onLeftPressed: event => {
+        if (rail && inContent && stack.depth === 1) { focusRail(); event.accepted = true; }
+        else event.accepted = false;
+    }
+
+    // ---- category column (rail mode) ------------------------------------------------------
+    FocusScope {
+        id: railColumn
+        visible: ps.rail
+        width: ps.rail ? 370 : 0
+        height: parent.height
+        property bool spatialNavScope: true
+        Rectangle { anchors.fill: parent; color: "#470a0c11" }
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: T.line }
+        Label {
+            x: 40; y: 40
+            text: ps.title
+            font.pixelSize: 34
+            font.weight: Font.Medium
+            color: T.text
+        }
+        Column {
+            x: 30; y: 34 + 6 + 41 + 20
+            width: parent.width - 30 - 20
+            spacing: 6
+            Repeater {
+                id: railRepeater
+                model: ps.railItems
+                delegate: AbstractButton {
+                    id: railItem
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: index === ps.railIndex
+                    width: parent.width
+                    height: 66
+                    text: modelData.label
+                    focusPolicy: Qt.StrongFocus
+                    onActiveFocusChanged: if (activeFocus) { ps.inContent = false; if (!current) ps.showCategory(index); }
+                    onClicked: ps.openCategory(index)
+                    Keys.onUpPressed: event => { const p = railRepeater.itemAt(index - 1); if (p) p.forceActiveFocus(Qt.TabFocusReason); event.accepted = true; }
+                    Keys.onDownPressed: event => { const n = railRepeater.itemAt(index + 1); if (n) n.forceActiveFocus(Qt.TabFocusReason); event.accepted = true; }
+                    Keys.onRightPressed: event => { ps.openCategory(index); event.accepted = true; }
+                    Keys.onReturnPressed: event => { ps.openCategory(index); event.accepted = true; }
+                    Keys.onEnterPressed: event => { ps.openCategory(index); event.accepted = true; }
+                    Accessible.name: modelData.label
+                    background: C.FocusSurface {
+                        radius: T.rTile
+                        outline: false
+                        focused: railItem.activeFocus
+                        color: railItem.activeFocus ? T.tileFocus : railItem.current ? "#14ffffff"
+                             : railItem.hovered ? "#0dffffff" : "transparent"
+                    }
+                    contentItem: Row {
+                        leftPadding: 18
+                        spacing: 16
+                        C.Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 28; height: 28
+                            name: railItem.modelData.icon || ""
+                            filled: railItem.activeFocus || railItem.current
+                            color: railItem.activeFocus || railItem.current ? T.text : T.text2
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: railItem.modelData.label
+                            font.pixelSize: 21
+                            color: railItem.activeFocus || railItem.current ? T.text : T.text2
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     StackView {
         id: stack
-        anchors.fill: parent
+        x: railColumn.width
+        width: parent.width - x
+        height: parent.height
         clip: true
-        pushEnter: Transition { NumberAnimation { property: "x"; from: stack.width * 0.12; to: 0; duration: 200; easing.type: Easing.OutCubic }
-                                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
+        property bool spatialNavScope: true
+        pushEnter: Transition { NumberAnimation { property: "x"; from: 18; to: 0; duration: T.normal; easing.type: Easing.OutCubic }
+                                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.normal } }
         pushExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
         popEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
-        popExit: Transition { NumberAnimation { property: "x"; from: 0; to: stack.width * 0.12; duration: 180; easing.type: Easing.InCubic }
+        popExit: Transition { NumberAnimation { property: "x"; from: 0; to: 18; duration: 180; easing.type: Easing.InCubic }
                               NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 160 } }
-        onCurrentItemChanged: Qt.callLater(ps.focusCurrent)
+        replaceEnter: Transition { NumberAnimation { property: "x"; from: 18; to: 0; duration: T.normal; easing.type: Easing.OutCubic }
+                                   NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.normal } }
+        replaceExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 100 } }
+        // Moving through the category column replaces the page without taking the focus.
+        onCurrentItemChanged: Qt.callLater(() => { if (!ps.rail || ps.inContent) ps.focusCurrent(); })
     }
 
-    // ---- page chrome -------------------------------------------------------------------
+    // ---- shared pieces -------------------------------------------------------------------
     component PageHeader: RowLayout {
         id: hdr
         property string text
         property bool showBack: true
-        spacing: 16
+        spacing: 14
+        Layout.preferredHeight: 56
         RoundButton {
-            Layout.preferredWidth: 48; Layout.preferredHeight: 48
+            visible: hdr.showBack
+            Layout.preferredWidth: 50; Layout.preferredHeight: 50
             focusPolicy: Qt.NoFocus
-            icon.source: "qrc:/icons/portal/back.svg"
-            icon.width: 22; icon.height: 22
-            icon.color: "#ffffff"
-            background: Rectangle { radius: 24; color: parent.hovered ? "#2d3544" : "#232a36" }
+            contentItem: C.Icon { name: "back"; size: 26 }
+            background: Rectangle { radius: 25; color: parent.hovered ? T.tileHover : T.tile }
             onClicked: ps.back()
             Accessible.name: qsTr("Back")
         }
         Label {
             Layout.fillWidth: true
             text: hdr.text
-            font.pixelSize: 28
-            color: "#ffffff"
+            font.pixelSize: 30
+            font.weight: Font.Medium
+            color: T.text
             elide: Text.ElideRight
         }
     }
     component Hint: Row {
         property string glyphName
         property string label
-        spacing: 8
-        Image {
+        spacing: 10
+        C.Glyph {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!source.toString()
-            width: 24; height: 24; sourceSize: Qt.size(48, 48)
-            source: parent.glyphName ? ps.glyph(parent.glyphName) : ""
+            visible: !!parent.glyphName
+            name: parent.glyphName
         }
-        Label { anchors.verticalCenter: parent.verticalCenter; text: parent.label; color: "#cfccd9"; font.pixelSize: 15 }
+        Label { anchors.verticalCenter: parent.verticalCenter; text: parent.label; color: T.text2; font.pixelSize: 19 }
     }
     component HintBar: Row {
         id: hints
         property bool sliderFocused: false
         property bool canReset: false
-        spacing: 22
+        spacing: 26
         Hint { visible: hints.sliderFocused; label: qsTr("◀ ▶  Adjust") }
         Hint { visible: hints.sliderFocused; label: qsTr("L1 / R1  Fine") }
         Hint { visible: hints.sliderFocused && hints.canReset; glyphName: "cross"; label: qsTr("Default") }
@@ -133,8 +263,10 @@ FocusScope {
         Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         ColumnLayout {
             id: column
-            width: Math.min(flick.width - 24, 860)
-            x: Math.max(0, (flick.width - width) / 2)
+            // Room for the focus halo on both sides.
+            width: ps.rail ? flick.width - 12 : Math.min(flick.width - 24, 860)
+            x: ps.rail ? 6 : Math.max(0, (flick.width - width) / 2)
+            y: 6
             spacing: 10
         }
         function ensureVisible(item) {
@@ -155,27 +287,52 @@ FocusScope {
             }
         }
     }
+    // Page frame: header, scrolling rows, hints. Rail mode uses the prototype's content pane
+    // margins (34 / 54 / 44), the stand-alone pages the centred 860 px column.
+    component PageFrame: Item {
+        id: frame
+        default property alias content: body.content
+        property alias body: body
+        property string title
+        property bool showBack: true
+        property bool sliderFocused: false
+        PageHeader {
+            id: header
+            x: ps.rail ? 44 : Math.max(24, (frame.width - 860) / 2)
+            y: ps.rail ? 34 : 18
+            width: ps.rail ? frame.width - 44 - 54 : Math.min(frame.width - 48, 860)
+            text: frame.title
+            showBack: frame.showBack
+        }
+        ScrollBody {
+            id: body
+            x: ps.rail ? 44 - 6 : 24
+            y: ps.rail ? 110 - 6 : header.y + 56 + 12
+            width: ps.rail ? frame.width - 44 - 54 + 12 : frame.width - 48
+            height: frame.height - y - (ps.rail ? 78 : 62)
+        }
+        HintBar {
+            x: ps.rail ? frame.width - 54 - width : (frame.width - width) / 2
+            y: frame.height - (ps.rail ? 24 : 14) - height
+            sliderFocused: frame.sliderFocused
+            canReset: true
+        }
+    }
 
     // ---- rows ----------------------------------------------------------------------------
-    component RowBackground: Rectangle {
-        property bool focused: false
-        property bool hovered: false
-        radius: 16
-        color: focused ? "#24344c" : hovered ? "#222833" : "#1a1e27"
-        border.width: focused ? 2 : 0
-        border.color: "#e3efff"
-        Behavior on color { ColorAnimation { duration: 120 } }
-    }
+    component RowBackground: C.FocusSurface {}
     component SectionHeader: Label {
         property var d
         Layout.fillWidth: true
         Layout.topMargin: 14
+        Layout.bottomMargin: 2
         Layout.leftMargin: 6
         text: d ? d.label : ""
         font.pixelSize: 15
         font.weight: Font.DemiBold
         font.letterSpacing: 0.6
-        color: "#8fb8ff"
+        font.capitalization: Font.AllUppercase
+        color: T.text3
         property Item focusTarget: null
     }
     component NoteRow: Label {
@@ -183,25 +340,39 @@ FocusScope {
         property var d
         readonly property bool card: !!(d && d.card)
         Layout.fillWidth: true
-        Layout.leftMargin: card ? 0 : 6
+        Layout.leftMargin: card ? 0 : 8
+        Layout.rightMargin: card ? 0 : 8
         text: d ? (typeof d.label === "function" ? d.label() : d.label) : ""
         wrapMode: Text.WordWrap
-        font.pixelSize: card ? 18 : 15
-        color: card ? "#ffffff" : "#c9c5d8"
+        lineHeight: card ? 1.2 : 1.3
+        font.pixelSize: card ? 18 : 17
+        color: card ? T.text : T.text2
         padding: card ? 20 : 0
         leftPadding: card ? (d && d.icon ? 66 : 22) : 0
         background: Rectangle {
             visible: noteRow.card
-            radius: 16
-            color: noteRow.d && noteRow.d.tone === "good" ? "#173a2a" : "#1a1e27"
-            Image {
+            radius: T.rRow
+            color: noteRow.d && noteRow.d.tone === "good" ? "#173a2a" : T.tile
+            C.Icon {
                 visible: !!(noteRow.d && noteRow.d.icon)
                 x: 22; anchors.verticalCenter: parent.verticalCenter
-                width: 30; height: 30; sourceSize: Qt.size(60, 60)
-                source: noteRow.d && noteRow.d.icon ? "qrc:/icons/portal/" + noteRow.d.icon + ".svg" : ""
+                width: 30; height: 30
+                name: noteRow.d && noteRow.d.icon ? noteRow.d.icon : ""
             }
         }
         property Item focusTarget: null
+    }
+    component RowText: Column {
+        property string title
+        property string detail
+        spacing: 3
+        Text { width: parent.width; text: parent.title; color: T.text; font.pixelSize: 21; font.weight: Font.Medium; elide: Text.ElideRight }
+        Text {
+            width: parent.width
+            visible: text
+            text: parent.detail
+            color: T.text2; font.pixelSize: 16; lineHeight: 1.15; wrapMode: Text.WordWrap
+        }
     }
     // Text entry row (e.g. a custom resolution). ✕ starts editing, ✕ or B finishes.
     component TextRow: RowBackground {
@@ -209,18 +380,16 @@ FocusScope {
         property var d
         property Item focusTarget: field
         Layout.fillWidth: true
-        implicitHeight: 76
+        implicitHeight: 84
         focused: field.activeFocus
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 22; anchors.rightMargin: 16
+            anchors.leftMargin: 26; anchors.rightMargin: 18
             spacing: 18
-            Column {
+            RowText {
                 Layout.fillWidth: true
-                spacing: 3
-                Text { width: parent.width; text: trow.d ? trow.d.label : ""; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                Text { width: parent.width; visible: text; text: trow.d && trow.d.detail ? trow.d.detail : ""
-                       color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap }
+                title: trow.d ? trow.d.label : ""
+                detail: trow.d && trow.d.detail ? trow.d.detail : ""
             }
             C.TextField {
                 id: field
@@ -235,6 +404,19 @@ FocusScope {
                 onEditingFinished: { if (trow.d) { trow.d.set(text); text = Qt.binding(() => trow.d ? String(trow.d.get()) : ""); } }
                 Accessible.name: trow.d ? trow.d.label : ""
             }
+        }
+    }
+    component ToggleSwitch: Rectangle {
+        property bool on: false
+        implicitWidth: 60; implicitHeight: 34
+        radius: 17
+        color: on ? T.switchOn : T.switchOff
+        Behavior on color { ColorAnimation { duration: 180 } }
+        Rectangle {
+            width: 28; height: 28; radius: 14
+            y: 3; x: parent.on ? parent.width - width - 3 : 3
+            color: parent.on ? T.knobOn : T.knobOff
+            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         }
     }
     component NavRow: C.Button {
@@ -255,56 +437,38 @@ FocusScope {
         text: d ? d.label : ""
         enabled: !d || !d.enabled || !!d.enabled()
         Layout.fillWidth: true
-        implicitHeight: Math.max(72, rowText.implicitHeight + 26)
-        leftPadding: 22; rightPadding: 20
+        implicitHeight: Math.max(84, rowText.implicitHeight + 32)
+        leftPadding: 26; rightPadding: 22
         background: RowBackground { focused: row.activeFocus; hovered: row.hovered; opacity: row.enabled ? 1 : 0.5 }
         contentItem: RowLayout {
-            spacing: 18
-            Image {
+            spacing: 16
+            C.Icon {
                 visible: !!(row.d && row.d.icon)
-                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                sourceSize: Qt.size(56, 56)
-                source: row.d && row.d.icon ? "qrc:/icons/portal/" + row.d.icon + ".svg" : ""
+                Layout.preferredWidth: 32; Layout.preferredHeight: 32
+                name: row.d && row.d.icon ? row.d.icon : ""
+                filled: row.activeFocus
             }
-            Column {
+            RowText {
                 id: rowText
                 Layout.fillWidth: true
-                spacing: 3
-                Text { width: parent.width; text: row.d ? row.d.label : ""; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                Text {
-                    width: parent.width
-                    visible: text
-                    text: !row.d || !row.d.detail ? "" : typeof row.d.detail === "function" ? row.d.detail() : row.d.detail
-                    color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap
-                }
+                title: row.d ? row.d.label : ""
+                detail: !row.d || !row.d.detail ? "" : typeof row.d.detail === "function" ? row.d.detail() : row.d.detail
             }
             Text {
                 visible: !row.isToggle && text
                 Layout.maximumWidth: row.width * 0.38
-                text: row.valueText; color: "#cfd9ea"; font.pixelSize: 16
+                text: row.valueText; color: T.text2; font.pixelSize: 19
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
             }
-            Image {
+            C.Icon {
                 visible: !row.isToggle && row.d && row.d.type !== "action"
-                Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                sourceSize: Qt.size(36, 36)
-                source: "qrc:/icons/portal/chevron.svg"
-                opacity: 0.6
+                Layout.preferredWidth: 24; Layout.preferredHeight: 24
+                Layout.leftMargin: -10
+                name: "chevron"
+                color: T.text2
             }
-            Rectangle {
-                visible: row.isToggle
-                Layout.preferredWidth: 52; Layout.preferredHeight: 30
-                radius: 15
-                color: row.on ? "#4c9dff" : "#444b58"
-                Behavior on color { ColorAnimation { duration: 140 } }
-                Rectangle {
-                    width: 24; height: 24; radius: 12
-                    y: 3; x: row.on ? parent.width - width - 3 : 3
-                    color: row.on ? "#ffffff" : "#d6d4de"
-                    Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                }
-            }
+            ToggleSwitch { visible: row.isToggle; on: row.on }
         }
         onClicked: {
             if (!d) return;
@@ -325,17 +489,17 @@ FocusScope {
             return Number(v).toFixed(decimals) + (d && d.unit ? " " + d.unit : "");
         }
         Layout.fillWidth: true
-        implicitHeight: col.implicitHeight + 28
+        implicitHeight: col.implicitHeight + 32
         focused: slider.activeFocus
         ColumnLayout {
             id: col
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-            anchors.leftMargin: 22; anchors.rightMargin: 22
-            spacing: 4
+            anchors.leftMargin: 26; anchors.rightMargin: 26
+            spacing: 3
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: srow.d ? srow.d.label : ""; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                Text { text: srow.fmt(slider.value); color: "#ffffff"; font.pixelSize: 17; font.weight: Font.DemiBold }
+                Text { Layout.fillWidth: true; text: srow.d ? srow.d.label : ""; color: T.text; font.pixelSize: 21; font.weight: Font.Medium; elide: Text.ElideRight }
+                Text { text: srow.fmt(slider.value); color: T.text; font.pixelSize: 19; font.weight: Font.DemiBold }
             }
             Text {
                 Layout.fillWidth: true
@@ -346,18 +510,35 @@ FocusScope {
                         : srow.d.def !== undefined ? qsTr("Default %1.").arg(srow.fmt(srow.d.def)) : "";
                     return [srow.d.detail || "", def].filter(s => s).join(" ");
                 }
-                color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap
+                color: T.text2; font.pixelSize: 16; lineHeight: 1.15; wrapMode: Text.WordWrap
             }
             Slider {
                 id: slider
                 Layout.fillWidth: true
-                Material.accent: "#ffffff"
+                Layout.topMargin: 6
+                implicitHeight: 34
+                leftPadding: 4; rightPadding: 4
                 from: srow.d ? srow.d.from : 0
                 to: srow.d ? srow.d.to : 1
                 stepSize: srow.d ? srow.d.step : 0.01
                 value: srow.d ? srow.d.get() : 0
                 focusPolicy: Qt.StrongFocus
                 Accessible.name: srow.d ? srow.d.label : ""
+                background: Rectangle {
+                    x: slider.leftPadding
+                    y: slider.topPadding + slider.availableHeight / 2 - height / 2
+                    width: slider.availableWidth; height: 5; radius: 3
+                    color: "#38ffffff"
+                    Rectangle { width: slider.visualPosition * parent.width; height: parent.height; radius: 2; color: "#ffffff" }
+                }
+                handle: Rectangle {
+                    x: slider.leftPadding + slider.visualPosition * slider.availableWidth - width / 2
+                    y: slider.topPadding + slider.availableHeight / 2 - height / 2
+                    width: 22; height: 22; radius: 11
+                    color: "#ffffff"
+                    scale: slider.activeFocus ? 1.25 : 1
+                    Behavior on scale { NumberAnimation { duration: T.fast } }
+                }
                 // Coarse steps for the d-pad on very fine ranges; L1/R1 keep the original step.
                 readonly property real coarseStep: {
                     const range = to - from;
@@ -398,6 +579,43 @@ FocusScope {
             }
         }
     }
+    // Option of a choice page: title, detail, and the selection circle (white with a check
+    // when chosen).
+    component OptionRow: C.Button {
+        id: option
+        property string title
+        property string detail
+        property bool chosen: false
+        Layout.fillWidth: true
+        implicitHeight: Math.max(84, optionText.implicitHeight + 32)
+        leftPadding: 26; rightPadding: 24
+        background: RowBackground { focused: option.activeFocus; hovered: option.hovered }
+        contentItem: RowLayout {
+            spacing: 16
+            RowText {
+                id: optionText
+                Layout.fillWidth: true
+                title: option.title
+                detail: option.detail
+            }
+            Rectangle {
+                Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                radius: 17
+                color: option.chosen ? "#ffffff" : "transparent"
+                border.width: option.chosen ? 0 : 2
+                border.color: "#47ffffff"
+                C.Icon {
+                    anchors.centerIn: parent
+                    visible: option.chosen
+                    width: 20; height: 20
+                    name: "check"
+                    filled: true
+                    color: T.pillFocusText
+                }
+            }
+        }
+        Accessible.name: title
+    }
 
     // ---- pages ---------------------------------------------------------------------------
     Component {
@@ -435,54 +653,39 @@ FocusScope {
                 }
             }
             onActiveFocusChanged: if (activeFocus && Window.window && Window.window.activeFocusItem === page) Qt.callLater(restoreFocus)
-            ColumnLayout {
+            PageFrame {
                 anchors.fill: parent
-                anchors.topMargin: 18; anchors.bottomMargin: 14
-                anchors.leftMargin: 24; anchors.rightMargin: 24
-                spacing: 12
-                PageHeader {
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 860
-                    Layout.alignment: Qt.AlignHCenter
-                    text: page.title
+                title: page.title
+                // In rail mode the category itself has no back button (Ⓑ goes to the column).
+                showBack: !(ps.rail && page.isRoot)
+                sliderFocused: {
+                    const w = page.Window.window;
+                    const f = w ? w.activeFocusItem : null;
+                    return !!f && f instanceof Slider;
                 }
-                ScrollBody {
-                    id: body
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Repeater {
-                        id: rows
-                        model: page.items
-                        delegate: Loader {
-                            id: rowLoader
-                            required property var modelData
-                            Layout.fillWidth: true
-                            visible: ps.shown(modelData)
-                            sourceComponent: modelData.type === "header" ? headerC
-                                : modelData.type === "note" ? noteC
-                                : modelData.type === "slider" ? sliderC
-                                : modelData.type === "text" ? textC : navC
-                            Component { id: headerC; SectionHeader { d: rowLoader.modelData } }
-                            Component { id: noteC; NoteRow { d: rowLoader.modelData } }
-                            Component { id: sliderC; SliderRow { d: rowLoader.modelData } }
-                            Component { id: navC; NavRow { d: rowLoader.modelData } }
-                            Component { id: textC; TextRow { d: rowLoader.modelData } }
-                        }
-                    }
-                    NoteRow {
-                        Layout.topMargin: 8
-                        visible: !!page.note
-                        d: ({ label: page.note })
+                Repeater {
+                    id: rows
+                    model: page.items
+                    delegate: Loader {
+                        id: rowLoader
+                        required property var modelData
+                        Layout.fillWidth: true
+                        visible: ps.shown(modelData)
+                        sourceComponent: modelData.type === "header" ? headerC
+                            : modelData.type === "note" ? noteC
+                            : modelData.type === "slider" ? sliderC
+                            : modelData.type === "text" ? textC : navC
+                        Component { id: headerC; SectionHeader { d: rowLoader.modelData } }
+                        Component { id: noteC; NoteRow { d: rowLoader.modelData } }
+                        Component { id: sliderC; SliderRow { d: rowLoader.modelData } }
+                        Component { id: navC; NavRow { d: rowLoader.modelData } }
+                        Component { id: textC; TextRow { d: rowLoader.modelData } }
                     }
                 }
-                HintBar {
-                    Layout.alignment: Qt.AlignHCenter
-                    sliderFocused: {
-                        const w = page.Window.window;
-                        const f = w ? w.activeFocusItem : null;
-                        return !!f && f instanceof Slider;
-                    }
-                    canReset: true
+                NoteRow {
+                    Layout.topMargin: 8
+                    visible: !!page.note
+                    d: ({ label: page.note })
                 }
             }
         }
@@ -498,76 +701,34 @@ FocusScope {
                 const item = options.itemAt(Math.max(0, cpage.selected));
                 if (item) item.forceActiveFocus(Qt.TabFocusReason);
             }
-            ColumnLayout {
+            PageFrame {
                 anchors.fill: parent
-                anchors.topMargin: 18; anchors.bottomMargin: 14
-                anchors.leftMargin: 24; anchors.rightMargin: 24
-                spacing: 12
-                PageHeader {
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 860
-                    Layout.alignment: Qt.AlignHCenter
-                    text: cpage.descriptor ? cpage.descriptor.label : ""
+                title: cpage.descriptor ? cpage.descriptor.label : ""
+                NoteRow {
+                    visible: !!(cpage.descriptor && cpage.descriptor.detail)
+                    Layout.bottomMargin: 6
+                    d: ({ label: cpage.descriptor && cpage.descriptor.detail ? cpage.descriptor.detail : "" })
                 }
-                ScrollBody {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    NoteRow {
-                        visible: !!(cpage.descriptor && cpage.descriptor.detail)
-                        Layout.bottomMargin: 6
-                        d: ({ label: cpage.descriptor && cpage.descriptor.detail ? cpage.descriptor.detail : "" })
-                    }
-                    Repeater {
-                        id: options
-                        model: cpage.descriptor ? cpage.descriptor.options : []
-                        C.Button {
-                            id: option
-                            required property var modelData
-                            required property int index
-                            readonly property bool chosen: index === cpage.selected
-                            Layout.fillWidth: true
-                            implicitHeight: Math.max(64, optionText.implicitHeight + 24)
-                            leftPadding: 18; rightPadding: 16
-                            background: Rectangle {
-                                radius: 14
-                                color: option.activeFocus ? "#24344c" : option.chosen ? "#161b24" : "transparent"
-                                border.width: option.activeFocus ? 2 : 0
-                                border.color: "#e3efff"
-                            }
-                            contentItem: RowLayout {
-                                spacing: 16
-                                Column {
-                                    id: optionText
-                                    Layout.fillWidth: true
-                                    spacing: 3
-                                    Text { width: parent.width; text: option.modelData.label; color: "#ffffff"; font.pixelSize: 18; elide: Text.ElideRight }
-                                    Text {
-                                        width: parent.width
-                                        visible: text
-                                        text: option.modelData.detail || ""
-                                        color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap
-                                    }
-                                }
-                                Image {
-                                    Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                                    sourceSize: Qt.size(60, 60)
-                                    source: "qrc:/icons/portal/check.svg"
-                                    opacity: option.chosen ? 1 : 0
-                                }
-                            }
-                            onClicked: {
-                                cpage.descriptor.set(index);
-                                cpage.selected = cpage.descriptor.get();
-                            }
+                Repeater {
+                    id: options
+                    model: cpage.descriptor ? cpage.descriptor.options : []
+                    OptionRow {
+                        required property var modelData
+                        required property int index
+                        title: modelData.label
+                        detail: modelData.detail || ""
+                        chosen: index === cpage.selected
+                        onClicked: {
+                            cpage.descriptor.set(index);
+                            cpage.selected = cpage.descriptor.get();
                         }
                     }
-                    NoteRow {
-                        Layout.topMargin: 8
-                        visible: !!(cpage.descriptor && cpage.descriptor.note)
-                        d: ({ label: cpage.descriptor && cpage.descriptor.note ? cpage.descriptor.note : "" })
-                    }
                 }
-                HintBar { Layout.alignment: Qt.AlignHCenter }
+                NoteRow {
+                    Layout.topMargin: 8
+                    visible: !!(cpage.descriptor && cpage.descriptor.note)
+                    d: ({ label: cpage.descriptor && cpage.descriptor.note ? cpage.descriptor.note : "" })
+                }
             }
         }
     }

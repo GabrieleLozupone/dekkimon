@@ -1,4 +1,5 @@
 import QtQuick
+import "controls/Theme.js" as T
 import QtQuick.Controls
 
 // Connection screen: the globe pulses while the session starts; once the first video
@@ -42,7 +43,7 @@ Item {
         Label {
             text: overlay.consoleName ? qsTr("Connecting to “%1”").arg(overlay.consoleName) : qsTr("Connecting…")
             textFormat: Text.PlainText
-            color: "#f5f4fb"
+            color: T.text
             font.pixelSize: overlay.compact ? 26 : 36
             font.weight: Font.Light
             width: Math.min(implicitWidth, overlay.width * 0.5)
@@ -50,7 +51,7 @@ Item {
         }
         Label {
             text: overlay.statusText || qsTr("Starting Remote Play")
-            color: "#a9a5ba"
+            color: T.text2
             font.pixelSize: overlay.compact ? 15 : 18
             SequentialAnimation on opacity {
                 running: overlay.running && !overlay.streamReady

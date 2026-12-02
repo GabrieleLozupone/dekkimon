@@ -15,9 +15,9 @@ TextField {
     background: Rectangle {
         implicitHeight: 52
         radius: 14
-        color: control.activeFocus ? "#24344c" : "#1a1e27"
+        color: control.activeFocus ? "#2bffffff" : "#13ffffff"
         border.width: control.activeFocus ? 2 : 1
-        border.color: control.activeFocus ? "#e3efff" : "#2b3140"
+        border.color: control.activeFocus ? "#ebffffff" : "#1fffffff"
         opacity: control.enabled ? 1 : 0.5
     }
     property bool firstInFocusChain: false

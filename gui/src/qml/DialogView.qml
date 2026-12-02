@@ -1,7 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import "controls" as C
 import QtQuick.Controls.Material
+import QtQuick.Effects
+import org.streetpea.chiaking
+import "controls/Theme.js" as T
 
 Item {
     id: dialog
@@ -51,10 +55,42 @@ Item {
         }
     }
 
-    Rectangle {
+    // Background. Over the home screen: the globe behind, blurred and pushed back
+    // (root.dialogBackdrop, taken by Main.pushDialog) under a near-black tint. Over the stream:
+    // the window blurs the video below (Main.videoBlurRect) and this is the same near-black
+    // glass as the stream menu, opaque when there is no blur.
+    Item {
         anchors.fill: parent
-        color: "#101116"
         z: -1
+        clip: true
+        readonly property bool overVideo: !!Chiaki.session
+        readonly property url snapshot: !overVideo && typeof root !== "undefined" && root.dialogBackdrop ? root.dialogBackdrop : ""
+        Rectangle {
+            anchors.fill: parent
+            visible: parent.overVideo
+            color: Chiaki.window && Chiaki.window.videoBlurActive ? T.glass : T.glassSolid
+        }
+        Rectangle { anchors.fill: parent; visible: !parent.overVideo; color: "#05070c" }
+        Image {
+            id: backdropImage
+            anchors.fill: parent
+            source: parent.snapshot
+            visible: false
+            fillMode: Image.Stretch
+        }
+        MultiEffect {
+            anchors.fill: parent
+            visible: !!parent.snapshot && backdropImage.status === Image.Ready
+            source: backdropImage
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 64
+            blurMultiplier: 0.5
+            scale: 1.04
+        }
+        // Near-black, like the glass panels: the globe only shows as a faint glow.
+        Rectangle { anchors.fill: parent; visible: !parent.overVideo; color: "#000000"; opacity: parent.snapshot ? 0.72 : 0.6 }
     }
 
     Item {
@@ -74,9 +110,8 @@ Item {
             width: 48
             height: 48
             focusPolicy: Qt.NoFocus
-            icon.source: "qrc:/icons/portal/back.svg"
-            icon.width: 22; icon.height: 22; icon.color: "#ffffff"
-            background: Rectangle { radius: 24; color: backButton.hovered ? "#2d3544" : "#232a36" }
+            contentItem: C.Icon { name: "back"; size: 26 }
+            background: Rectangle { radius: 24; color: backButton.hovered ? T.tileHover : T.tile }
             onClicked: { dialog.rejected(); dialog.close(); }
             Accessible.name: qsTr("Back")
         }
@@ -89,7 +124,8 @@ Item {
             anchors.verticalCenter: backButton.verticalCenter
             font.pixelSize: dialog.width < 800 ? 24 : 28
             elide: Text.ElideRight
-            color: "#ffffff"
+            font.weight: Font.Medium
+            color: T.text
         }
         Button {
             id: okButton
@@ -128,8 +164,8 @@ Item {
             anchors.rightMargin: 36
             anchors.top: backButton.bottom
             anchors.topMargin: 12
-            color: "#a9a5ba"
-            font.pixelSize: 15
+            color: T.text2
+            font.pixelSize: 16
             elide: Text.ElideRight
         }
     }

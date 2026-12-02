@@ -6,6 +6,7 @@ import QtQuick.Controls.Material
 import org.streetpea.chiaking
 
 import "controls" as C
+import "controls/Theme.js" as T
 
 // "Sign in with your phone": QR code of a one-time page served by this device on the local
 // network (PsnPhoneLogin). The phone signs in to PlayStation Network and pastes back the
@@ -52,11 +53,11 @@ DialogView {
         Rectangle {
             Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18
             Layout.alignment: Qt.AlignTop
-            color: step.active ? "#ffffff" : "#24344c"
+            color: step.active ? "#ffffff" : T.tileFocus
             Text { anchors.centerIn: parent; text: step.n; font.pixelSize: 17; font.weight: Font.DemiBold
                    color: step.active ? "#101116" : "#ffffff" }
         }
-        Label { Layout.fillWidth: true; text: step.text; wrapMode: Text.WordWrap; font.pixelSize: 18; color: "#f4f2fa" }
+        Label { Layout.fillWidth: true; text: step.text; wrapMode: Text.WordWrap; font.pixelSize: 18; color: T.text }
     }
 
 
@@ -97,9 +98,8 @@ DialogView {
             RoundButton {
                 Layout.preferredWidth: 48; Layout.preferredHeight: 48
                 focusPolicy: Qt.NoFocus
-                icon.source: "qrc:/icons/portal/back.svg"
-                icon.width: 22; icon.height: 22; icon.color: "#ffffff"
-                background: Rectangle { radius: 24; color: parent.hovered ? "#2d3544" : "#232a36" }
+                contentItem: C.Icon { name: "back"; size: 26 }
+                background: Rectangle { radius: 24; color: parent.hovered ? T.tileHover : T.tile }
                 onClicked: dialog.close()
                 Accessible.name: qsTr("Back")
             }
@@ -134,7 +134,7 @@ DialogView {
                     Layout.preferredWidth: 340
                     horizontalAlignment: Text.AlignHCenter
                     text: qsTr("Phone and Steam Deck must be on the same Wi-Fi.")
-                    color: "#a9a5ba"; font.pixelSize: 14; wrapMode: Text.WordWrap
+                    color: T.text2; font.pixelSize: 14; wrapMode: Text.WordWrap
                 }
             }
 
@@ -143,6 +143,15 @@ DialogView {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 14
+                // Phone and Deck, linked (design/generated-assets); dropped on short windows.
+                Image {
+                    Layout.preferredWidth: 360; Layout.preferredHeight: 260
+                    Layout.bottomMargin: -6
+                    visible: dialog.height >= 760
+                    source: "qrc:/icons/art/psn-phone-sign-in.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true; mipmap: true
+                }
                 Step { Layout.fillWidth: true; n: 1; active: dialog.state_ === "waiting"
                        text: qsTr("Scan the code with your phone's camera.") }
                 Step { Layout.fillWidth: true; n: 2; active: dialog.state_ === "phone"
@@ -155,7 +164,7 @@ DialogView {
                     Layout.topMargin: 10
                     implicitHeight: statusColumn.implicitHeight + 32
                     radius: 18
-                    color: dialog.state_ === "done" ? "#173a2a" : dialog.state_ === "failed" || dialog.state_ === "offline" ? "#3a1f22" : "#1a1e27"
+                    color: dialog.state_ === "done" ? "#173a2a" : dialog.state_ === "failed" || dialog.state_ === "offline" ? "#3a1f22" : T.tile
                     ColumnLayout {
                         id: statusColumn
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -167,7 +176,7 @@ DialogView {
                                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                                 running: visible
                                 visible: dialog.state_ === "waiting" || dialog.state_ === "phone" || dialog.state_ === "signing"
-                                Material.accent: "#8fb8ff"
+                                Material.accent: "#ffffff"
                             }
                             Label {
                                 Layout.fillWidth: true
@@ -189,7 +198,7 @@ DialogView {
                             Layout.fillWidth: true
                             visible: text
                             text: dialog.detail
-                            color: "#c9c5d8"; font.pixelSize: 14; wrapMode: Text.WordWrap
+                            color: T.text2; font.pixelSize: 14; wrapMode: Text.WordWrap
                         }
                     }
                 }

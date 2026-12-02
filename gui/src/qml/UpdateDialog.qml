@@ -5,6 +5,7 @@ import QtQuick.Controls.Material
 
 import org.streetpea.chiaking
 import "controls" as C
+import "controls/Theme.js" as T
 
 // In-app update card, driven by Chiaki.updater (see updater.h). One card for the whole flow:
 // offer → download → install → restart. ✕ activates the focused button, ○ is "Later" (or
@@ -16,27 +17,29 @@ Dialog {
     property Item restoreFocusItem
     property bool spatialNavScope: true
     parent: Overlay.overlay
-    width: Math.min(root.width - 80, 680)
+    width: Math.min(root.width - 80, 720)
     x: Math.round((root.width - width) / 2)
     y: Math.round((root.height - height) / 2)
     modal: true
     // Only the buttons close it: the download and install keep going behind it otherwise.
     closePolicy: Popup.NoAutoClose
-    padding: 32
+    padding: 36
     topPadding: 8
-    Overlay.modal: Rectangle { color: "#b3050810" }
-    background: Rectangle {
-        radius: 26
-        color: "#161a22"
-        border.width: 1
-        border.color: "#2b3140"
+    Overlay.modal: C.Backdrop { source: root.contentItem || root }
+    background: C.GlassBackground {
+        radius: T.rCard
+        source: Chiaki.session ? null : (root.contentItem || root)
+        sourceRect: Qt.rect(dialog.x, dialog.y, dialog.width, dialog.height)
+        tint: T.glassModal
+        solidTint: T.glassModalSolid
     }
     header: Label {
-        topPadding: 32; leftPadding: 32; rightPadding: 32; bottomPadding: 6
+        topPadding: 34; leftPadding: 36; rightPadding: 36; bottomPadding: 4
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        font.pixelSize: 26
-        color: "#ffffff"
+        font.pixelSize: 31
+        font.weight: Font.Medium
+        color: T.text
         text: {
             switch (dialog.st) {
             case ChiakiUpdater.Checking: return qsTr("Checking for updates");
@@ -87,9 +90,9 @@ Dialog {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            font.pixelSize: 17
-            lineHeight: 1.15
-            color: "#c9c5d8"
+            font.pixelSize: 20
+            lineHeight: 1.3
+            color: T.text2
             text: {
                 const u = dialog.updater;
                 switch (dialog.st) {
@@ -111,42 +114,50 @@ Dialog {
             readonly property bool busy: dialog.st === ChiakiUpdater.Checking || dialog.st === ChiakiUpdater.Installing
             running: busy
             visible: busy
-            Material.accent: "#8fb8ff"
+            Material.accent: "#ffffff"
         }
 
-        ProgressBar {
+        // Progress: thin white bar on a faint track (prototype .progress).
+        Rectangle {
             Layout.fillWidth: true
+            Layout.preferredHeight: 6
             visible: dialog.st === ChiakiUpdater.Downloading
-            from: 0; to: 1
-            value: dialog.updater.progress
-            Material.accent: "#8fb8ff"
+            radius: 3
+            color: "#24ffffff"
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, dialog.updater.progress))
+                height: parent.height; radius: 3
+                color: "#ffffff"
+                Behavior on width { NumberAnimation { duration: 200 } }
+            }
         }
 
         // What's new (the release notes, as plain text).
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(notesLabel.implicitHeight + 36, 240)
+            Layout.preferredHeight: Math.min(notesLabel.implicitHeight + 36, 220)
             visible: dialog.st === ChiakiUpdater.Available && dialog.updater.notes.length > 0
-            radius: 16
-            color: "#0e1117"
+            radius: 18
+            color: "#38000000"
             clip: true
             Label {
                 id: notesLabel
                 anchors.fill: parent
                 anchors.margins: 18
+                anchors.leftMargin: 22; anchors.rightMargin: 22
                 text: dialog.updater.notes
                 textFormat: Text.PlainText
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
-                font.pixelSize: 15
-                lineHeight: 1.12
-                color: "#aeb4c6"
+                font.pixelSize: 17
+                lineHeight: 1.3
+                color: T.text2
             }
         }
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 16
+            spacing: 10
             C.DialogButton {
                 id: primaryButton
                 glyph: "cross"

@@ -198,6 +198,16 @@ DialogView {
 
     Item {
         id: settingsRoot
+        // L1 / R1 switch tabs like on the home screen: R1 wraps to Remote Play, L1 goes to
+        // Consoles. Sliders take them first (fine adjustment).
+        Keys.onPressed: event => {
+            if (event.modifiers || (event.key !== Qt.Key_PageUp && event.key !== Qt.Key_PageDown))
+                return;
+            if (typeof root.showHomeTab !== "function")
+                return;
+            root.showHomeTab(event.key === Qt.Key_PageDown ? 0 : 1);
+            event.accepted = true;
+        }
         // B / Escape inside a category returns to the category list first.
         Keys.onEscapePressed: event => {
             if (!dialog.browsing) { dialog.openCategoryList(); event.accepted = true; }
@@ -216,6 +226,7 @@ DialogView {
             objectName: "appSettings"
             visible: dialog.browsing
             anchors.fill: parent
+            rail: true
             readonly property PortalAppSettingsModel model: PortalAppSettingsModel { dialog: dialog }
             title: dialog.title
             items: model.categories()
@@ -234,9 +245,8 @@ DialogView {
                 Layout.preferredWidth: 48; Layout.preferredHeight: 48
                 Layout.alignment: Qt.AlignTop
                 focusPolicy: Qt.NoFocus
-                icon.source: "qrc:/icons/portal/back.svg"
-                icon.width: 22; icon.height: 22; icon.color: "#ffffff"
-                background: Rectangle { radius: 24; color: parent.hovered ? "#2d3544" : "#232a36" }
+                contentItem: C.Icon { name: "back"; size: 26 }
+                background: Rectangle { radius: 24; color: parent.hovered ? "#1cffffff" : "#13ffffff" }
                 onClicked: dialog.openCategoryList()
                 Accessible.name: qsTr("Back")
             }

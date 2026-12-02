@@ -139,6 +139,12 @@ def log(kind, ctx, message):
  errors.append(message)
 qInstallMessageHandler(log)
 app=QGuiApplication([])
+
+# Bundled UI fonts, as main.cpp loads them.
+from PySide6.QtGui import QFontDatabase as _QFDB, QFont as _QFont
+for _f in ("InterVariable.ttf", "MaterialSymbolsRounded.ttf"):
+    _QFDB.addApplicationFont(str(repo / "gui/res/fonts" / _f))
+QGuiApplication.setFont(_QFont("Inter Variable"))
 if os.name == "nt":
  QFontDatabase.addApplicationFont("C:/Windows/Fonts/segoeui.ttf")
  QFontDatabase.addApplicationFont("C:/Windows/Fonts/segoeuib.ttf")

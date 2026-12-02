@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import "controls" as C
+import "controls/Theme.js" as T
+import org.streetpea.chiaking
 
 // About card in the Portal pop-up style: icon, name, version, origin and licence.
 Dialog {
@@ -15,12 +17,13 @@ Dialog {
     y: Math.round((root.height - height) / 2)
     modal: true
     padding: 36
-    Overlay.modal: Rectangle { color: "#b3050810" }
-    background: Rectangle {
-        radius: 26
-        color: "#161a22"
-        border.width: 1
-        border.color: "#2b3140"
+    Overlay.modal: C.Backdrop { source: root.contentItem || root }
+    background: C.GlassBackground {
+        radius: T.rCard
+        source: Chiaki.session ? null : (root.contentItem || root)
+        sourceRect: Qt.rect(dialog.x, dialog.y, dialog.width, dialog.height)
+        tint: T.glassModal
+        solidTint: T.glassModalSolid
     }
     onOpened: closeButton.forceActiveFocus(Qt.TabFocusReason)
     onClosed: if (restoreFocusItem) restoreFocusItem.forceActiveFocus(Qt.TabFocusReason)
@@ -54,7 +57,7 @@ Dialog {
                 Label {
                     text: qsTr("Version %1").arg(Qt.application.version)
                     font.pixelSize: 15
-                    color: "#a9a5ba"
+                    color: T.text2
                 }
                 Label {
                     Layout.fillWidth: true
@@ -72,7 +75,7 @@ Dialog {
                     textFormat: Text.StyledText
                     font.pixelSize: 15
                     lineHeight: 1.2
-                    color: "#c9c5d8"
+                    color: T.text2
                     text: qsTr("Based on <b>chiaki-ng</b> by Street Pea, a fork of <b>Chiaki</b> by Florian Markl.")
                 }
             }

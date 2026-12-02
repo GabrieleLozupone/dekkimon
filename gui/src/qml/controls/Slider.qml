@@ -2,20 +2,29 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import "SpatialNav.js" as Nav
+import "Theme.js" as T
 
+// Slider of design/ui-prototype: thin track, white fill, white knob that grows when focused.
+// The row around it draws the focus ring.
 Slider {
     id: control
-    Material.accent: activeFocus ? "#ffffff" : "#8fb8ff"
-    // Focus ring matching the Portal rows.
-    Rectangle {
-        z: -2
-        anchors.fill: parent
-        anchors.margins: -6
-        radius: 12
-        visible: control.activeFocus
-        color: "#24344c"
-        border.width: 2
-        border.color: "#e3efff"
+    Material.accent: "#ffffff"
+    implicitHeight: 34
+    leftPadding: 11; rightPadding: 11
+    background: Rectangle {
+        x: control.leftPadding
+        y: control.topPadding + control.availableHeight / 2 - height / 2
+        width: control.availableWidth; height: 5; radius: 3
+        color: "#38ffffff"
+        Rectangle { width: control.visualPosition * parent.width; height: parent.height; radius: 2; color: "#ffffff" }
+    }
+    handle: Rectangle {
+        x: control.leftPadding + control.visualPosition * control.availableWidth - width / 2
+        y: control.topPadding + control.availableHeight / 2 - height / 2
+        width: 22; height: 22; radius: 11
+        color: "#ffffff"
+        scale: control.activeFocus || control.pressed ? 1.25 : 1
+        Behavior on scale { NumberAnimation { duration: T.fast } }
     }
     property bool firstInFocusChain: false
     property bool lastInFocusChain: false

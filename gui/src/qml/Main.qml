@@ -5,6 +5,7 @@ import QtQuick.Controls.Material
 
 import org.streetpea.chiaking
 import "controls" as C
+import "controls/Theme.js" as T
 
 Item {
     id: root
@@ -15,7 +16,7 @@ Item {
     readonly property bool preferSeparateStreamSettingsWindows: Chiaki.window.runtimeRendererBackend === 1 && Chiaki.session
     property bool useSeparateStreamSettingsWindows: false
     Material.theme: Material.Dark
-    Material.accent: "#00a7ff"
+    Material.accent: "#ffffff"
 
     function controllerButton(name) {
         let type = "deck";
@@ -55,7 +56,7 @@ Item {
         {
             if(placeboSettingsRect.opacity || displaySettingsRect.opacity || colorMappingSettingsRect.opacity)
                 closeDialog();
-            displaySettingsRect.opacity = 0.8;
+            displaySettingsRect.opacity = 1.0;
             grabInput(loader);
             if (!loader.item.restoreFocusItem) {
                 let item = loader.item.mainItem.nextItemInFocusChain();
@@ -75,7 +76,7 @@ Item {
         {
             if(placeboSettingsRect.opacity || displaySettingsRect.opacity || colorMappingSettingsRect.opacity)
                 closeDialog();
-            placeboSettingsRect.opacity = 0.8;
+            placeboSettingsRect.opacity = 1.0;
             grabInput(loader);
             if (!loader.item.restoreFocusItem) {
                 let item = loader.item.mainItem.nextItemInFocusChain();
@@ -150,8 +151,54 @@ Item {
         stack.replace(stack.get(0), psnViewComponent, {}, StackView.Immediate)
     }
 
+    // Snapshot of the home screen, shown blurred behind full-screen dialogs (DialogView). The
+    // StackView hides the view underneath once a dialog is pushed, so it is taken just before.
+    // Not during a stream: the video is drawn by libplacebo, outside the QML scene.
+    property url dialogBackdrop: ""
+
+    // Frosted glass over the video (QmlMainWindow::setVideoBlurRect): one rectangle at a time,
+    // chosen here. A full-screen dialog over the stream blurs everything; the in-stream
+    // picture settings their panel; otherwise the stream menu (set by StreamView).
+    property rect streamMenuBlurRect: Qt.rect(0, 0, 0, 0)
+    // Open modal pop-ups (counted by controls/Backdrop.qml).
+    property int modalBlurCount: 0
+    readonly property rect videoBlurRect: {
+        if (!Chiaki.session)
+            return Qt.rect(0, 0, 0, 0);
+        if (stack.depth > 1 || modalBlurCount > 0)
+            return Qt.rect(0, 0, root.width, root.height);
+        for (const r of [displaySettingsRect, placeboSettingsRect, colorMappingSettingsRect])
+            if (r.visible)
+                return Qt.rect(r.x, r.y, r.width, r.height);
+        return streamMenuBlurRect;
+    }
+    onVideoBlurRectChanged: {
+        if (typeof Chiaki.window.setVideoBlurRect === "function")
+            Chiaki.window.setVideoBlurRect(videoBlurRect.x, videoBlurRect.y, videoBlurRect.width, videoBlurRect.height);
+    }
+    function pushDialog(component, properties) {
+        // Only the background (the home globe), as in the prototype: not the home's text.
+        const view = stack.depth === 1 ? stack.get(0) : null;
+        const below = view && view.backdropItem ? view.backdropItem : view;
+        if (!below || Chiaki.session || !below.visible
+                || !below.grabToImage(result => { root.dialogBackdrop = result.url; stack.push(component, properties || {}); },
+                                      Qt.size(Math.round(below.width / 2), Math.round(below.height / 2)))) {
+            if (stack.depth === 1) root.dialogBackdrop = "";
+            stack.push(component, properties || {});
+        }
+    }
+
+    // Home / Consoles / Settings tabs (L1 / R1 from Settings goes back to the other two).
+    function showHomeTab(tab) {
+        if (stack.depth > 1)
+            stack.pop(stack.get(0));
+        const view = stack.get(0);
+        if (view && typeof view.showTab === "function")
+            view.showTab(tab);
+    }
+
     function showManualHostDialog() {
-        stack.push(manualHostDialogComponent);
+        pushDialog(manualHostDialogComponent);
     }
 
     function showConfirmDialog(title, text, callback, rejectCallback = null) {
@@ -186,20 +233,20 @@ Item {
 
 
     function showRegistDialog(host, ps5) {
-        stack.push(registDialogComponent, {host: host, ps5: ps5});
+        pushDialog(registDialogComponent, {host: host, ps5: ps5});
     }
 
     // No category: open on the category list. With a category: open that category directly.
     function showSettingsDialog(category = -1) {
-        stack.push(settingsDialogComponent, { initialCategory: category });
+        pushDialog(settingsDialogComponent, { initialCategory: category });
     }
 
     function showDisplaySettingsDialog() {
-        stack.push(displaySettingsDialogComponent);
+        pushDialog(displaySettingsDialogComponent);
     }
 
     function showPlaceboSettingsDialog() {
-        stack.push(placeboSettingsDialogComponent);
+        pushDialog(placeboSettingsDialogComponent);
     }
 
     function showPlaceboColorMappingDialog() {
@@ -211,7 +258,7 @@ Item {
             if(loader.status == Loader.Ready)
             {
                 grabInput(loader);
-                colorMappingSettingsRect.opacity = 0.8;
+                colorMappingSettingsRect.opacity = 1.0;
                 if (!loader.item.restoreFocusItem) {
                     let item = loader.item.mainItem.nextItemInFocusChain();
                     if (item)
@@ -223,31 +270,31 @@ Item {
             }
         }
         else
-            stack.push(placeboColorMappingDialogComponent);
+            pushDialog(placeboColorMappingDialogComponent);
     }
 
     function showProfileDialog() {
-        stack.push(profileDialogComponent)
+        pushDialog(profileDialogComponent)
     }
 
     function showConsolePinDialog(consoleIndex) {
-        stack.push(consolePinDialogComponent, {consoleIndex: consoleIndex});
+        pushDialog(consolePinDialogComponent, {consoleIndex: consoleIndex});
     }
 
     function showSteamShortcutDialog(fromReminder) {
-        stack.push(steamShortcutDialogComponent, {fromReminder: fromReminder});
+        pushDialog(steamShortcutDialogComponent, {fromReminder: fromReminder});
     }
 
     // PSN sign-in starts with the phone/QR screen; it can switch to the on-device flow.
     function showPSNTokenDialog(psnurl, expired) {
-        stack.push(psnPhoneSignInComponent, {psnurl: psnurl, expired: expired});
+        pushDialog(psnPhoneSignInComponent, {psnurl: psnurl, expired: expired});
     }
     function showPSNTokenDialogClassic(psnurl, expired) {
         stack.replace(psnTokenDialogComponent, {psnurl: psnurl, expired: expired});
     }
 
     function showControllerMappingDialog() {
-        stack.push(controllerMappingDialogComponent)
+        pushDialog(controllerMappingDialogComponent)
     }
 
     // In-app updates: offer them on the home screens, never over a stream. A check the user
@@ -326,11 +373,11 @@ Item {
         id: placeboSettingsRect
         opacity: 0.0
         visible: opacity && !useSeparateStreamSettingsWindows
-        height: 650
-        width: 1200
+        height: parent.height
+        width: parent.width
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        color: Material.background
+        color: "transparent"
         Loader {
             anchors.fill: parent
             id: placeboSettingsLoader
@@ -342,10 +389,10 @@ Item {
         opacity: 0.0
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 500
-        width: 1200
+        height: parent.height
+        width: parent.width
         visible: opacity && !useSeparateStreamSettingsWindows
-        color: Material.background
+        color: "transparent"
         Loader {
             anchors.fill: parent
             id: displaySettingsLoader
@@ -357,10 +404,10 @@ Item {
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: 0.0
-        height: 600
-        width: 1200
+        height: parent.height
+        width: parent.width
         visible: opacity && !useSeparateStreamSettingsWindows
-        color: Material.background
+        color: "transparent"
         Loader {
             anchors.fill: parent
             id: colorMappingSettingsLoader
@@ -464,9 +511,9 @@ Item {
             bottomMargin: 30
         }
         // Toast card: dark, with a warm accent bar so errors read as errors.
-        color: "#161a22"
+        color: "#c71a1d25"
         border.width: 1
-        border.color: "#2b3140"
+        border.color: "#1fffffff"
         width: Math.min(root.width - 80, errorLayout.implicitWidth + 64)
         height: errorLayout.implicitHeight + 36
         radius: 22
@@ -512,21 +559,22 @@ Item {
         property alias text: infoDialogLabel.text
         property Item restoreFocusItem
         parent: Overlay.overlay
-        width: Math.min(root.width - 80, 640)
+        width: Math.min(root.width - 80, 720)
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         modal: true
         padding: 32
         topPadding: 8
-        Overlay.modal: Rectangle { color: "#b3050810" }
-        background: Rectangle { radius: 26; color: "#161a22"; border.width: 1; border.color: "#2b3140" }
+        Overlay.modal: C.Backdrop { source: root.contentItem || root }
+        background: C.GlassBackground { radius: T.rCard; source: Chiaki.session ? null : (root.contentItem || root); sourceRect: Qt.rect(infoDialog.x, infoDialog.y, infoDialog.width, infoDialog.height); tint: T.glassModal; solidTint: T.glassModalSolid }
         header: Label {
             text: infoDialog.title
-            topPadding: 32; leftPadding: 32; rightPadding: 32; bottomPadding: 6
+            topPadding: 34; leftPadding: 36; rightPadding: 36; bottomPadding: 4
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            font.pixelSize: 26
-            color: "#ffffff"
+            font.pixelSize: 31
+            font.weight: Font.Medium
+            color: T.text
         }
         onOpened: infoOkButton.forceActiveFocus(Qt.TabFocusReason)
         onClosed: {
@@ -544,9 +592,9 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                font.pixelSize: 17
-                lineHeight: 1.15
-                color: "#c9c5d8"
+                font.pixelSize: 20
+                lineHeight: 1.3
+                color: T.text2
             }
 
             C.DialogButton {
