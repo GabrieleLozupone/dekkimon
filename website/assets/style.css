@@ -121,9 +121,13 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .hero {
   position: relative;
   isolation: isolate;
-  /* The hero and its light run up under the header (66 px and a hairline). */
+  /* One gap above and below the headline: from the header to the top of the letters, and from
+     the bottom of the subtitle to the Deck's top edge. */
+  --hero-gap: clamp(28px, 2.6vw, 48px);
+  /* The hero and its light run up under the header (66 px and a hairline); the headline's
+     letters start 4 px into its box. */
   margin-top: -67px;
-  padding-top: calc(67px + clamp(32px, 4vw, 64px));
+  padding-top: calc(67px + var(--hero-gap) - 4px);
   overflow-x: clip;
 }
 .hero-light {
@@ -227,8 +231,9 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   /* As large as fits with the Deck, and the buttons under it, above the fold: the Deck spans 89%
      of the stage's width and ends 80% down it (the stage is 40:19). */
   --stage-w: min(93vw, 1760px, max(720px, calc((100svh - 380px) * 2.63)));
-  /* The stage's top 7% is faded out and empty, so it tucks under the headline above. */
-  margin-top: clamp(-30px, -1.6vw, -8px);
+  /* The Deck's top edge is 6.2% down the stage (2.95% of its width), the subtitle's letters end
+     6 px above its box. */
+  margin-top: calc(var(--hero-gap) - 6px - var(--stage-w) * 0.0295);
 }
 .deck-stage {
   position: relative;
@@ -835,7 +840,7 @@ code { color: #e3e7ef; font-size: 0.91em; overflow-wrap: anywhere; }
   .hero-head .actions { gap: 8px; }
   .hero-head .button { padding-inline: 15px; }
   .hero h1 { font-size: clamp(2.45rem, 11.5vw, 3.4rem); }
-  .deck-scene { justify-items: start; margin-top: 18px; }
+  .deck-scene { --stage-w: 150vw; justify-items: start; }
   .deck-stage { width: 150vw; max-width: none; margin: 0 calc((100% - 150vw) / 2); }
   .hero-actions { width: calc(100% - 32px); margin: -6px auto 0; white-space: normal; }
   .deck-hint { justify-content: center; text-align: center; }
