@@ -562,6 +562,22 @@ export async function mountDeck(stage, { base }) {
   dot.className = 'deck-dot';
   dot.setAttribute('aria-hidden', 'true');
   let dotAt = null; // the sphere's centre in the Deck's own space, or null when off the Deck
+  // A still mouse lets the sphere and its light fade away; the next move brings them back.
+  const DOT_IDLE = 1600; // ms
+  let dotIdle = false;
+  let idleTimer = 0;
+  function wake() {
+    clearTimeout(idleTimer);
+    if (dotIdle) {
+      dotIdle = false;
+      dot.classList.remove('is-idle');
+    }
+    idleTimer = setTimeout(() => {
+      dotIdle = true;
+      dot.classList.add('is-idle');
+      request();
+    }, DOT_IDLE);
+  }
   const dotPoint = new Vector3();
   const facePlane = new Plane();
 
@@ -657,6 +673,7 @@ export async function mountDeck(stage, { base }) {
 
   stage.addEventListener('pointermove', event => {
     pointerKind = event.pointerType;
+    wake();
     pointer = pointerAt(event);
     aim();
     request();
@@ -700,6 +717,7 @@ export async function mountDeck(stage, { base }) {
 
   stage.addEventListener('pointerdown', event => {
     pointerKind = event.pointerType;
+    wake();
     dot.classList.add('is-pressing');
     pointer = pointerAt(event);
     aim();
@@ -772,7 +790,7 @@ export async function mountDeck(stage, { base }) {
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
     last = now;
     let moving = false;
-    shine.target = dotAt ? 1 : 0;
+    shine.target = dotAt && !dotIdle ? 1 : 0;
     for (const s of [yaw, pitch, charge, heat, shine]) moving = s.step(dt) || moving;
     for (const c of controls) for (const s of [c.press, c.tiltX, c.tiltY]) moving = s.step(dt) || moving;
     draw();

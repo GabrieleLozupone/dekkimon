@@ -284,7 +284,9 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   filter: drop-shadow(5px 9px 6px #000000b3);
   transform-origin: 50% 50%;
   will-change: transform;
+  transition: opacity 180ms;
 }
+.deck-dot.is-idle { opacity: 0; transition-duration: 700ms; }
 .deck-stage.has-dot .deck-dot { display: block; }
 .deck-dot.is-pressing { width: 34px; height: 34px; top: -17px; left: -17px; }
 .portal-frame, .tour-screen {
