@@ -23,6 +23,18 @@ const MAX_RATIO = 1.5;
 const MAX_PIXELS = 2.4e6;
 // The backdrop's breathing (portal:glow, ~30 times a second) is slow: redraw for it at most this often.
 const GLOW_INTERVAL = 66;
+// The mouse pointer, over the Deck, is a small sphere resting on it (mm): on a control where it
+// touches one, else on the front plate (2.5 mm proud of the glass) or the glass, inside the
+// Deck's outline (a rounded rectangle, from the CAD shell's bounds).
+const DOT_RADIUS = 3.2;
+const GLASS = { x: 86.8, y: 53.3 };
+const PLATE_Z = 2.5;
+const OUTLINE = { x: 149, y: 59, cy: 0.5, r: 34 };
+function onDeck(x, y) {
+  const qx = Math.abs(x) - (OUTLINE.x - OUTLINE.r);
+  const qy = Math.abs(y - OUTLINE.cy) - (OUTLINE.y - OUTLINE.r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) < OUTLINE.r;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Springs: every moving thing eases toward a target with a little overshoot.
@@ -166,7 +178,15 @@ const grainChunk = /* glsl */`
 // lights: there are no shadows, so a plain light would also catch every wall inside a recess that
 // faces it (the screen's step, the speaker slots, the trackpads' gaps). Here it is masked by the
 // baked occlusion, so it reaches only the open surfaces: the outer contours and the top edge.
-const glowUniforms = { uGlowDir: { value: [new Vector3(), new Vector3()] }, uGlowColor: { value: [new Vector3(), new Vector3()] } };
+const glowUniforms = {
+  uGlowDir: { value: [new Vector3(), new Vector3()] }, uGlowColor: { value: [new Vector3(), new Vector3()] },
+  // The mouse's sphere is a small white light too (mountDeck): its centre in view space and its
+  // brightness, 0 while off the Deck.
+  uDotPos: { value: new Vector3() }, uDotPower: { value: 0 },
+};
+// The sphere's light: how bright, and how far (mm) it reaches.
+const DOT_LIGHT = 13;
+const DOT_REACH = 34;
 
 function material(options, grain) {
   const { reflection, walls, glow = true, ...params } = options;
@@ -181,6 +201,7 @@ function material(options, grain) {
     shader.uniforms.uSeamRough = { value: grain?.seam ?? -1 };
     shader.uniforms.uWall = { value: options.walls ? 1 : 0 };
     shader.uniforms.uGlowOn = { value: glow ? 1 : 0 };
+    shader.uniforms.uDotOn = { value: reflection ? 0 : 1 };
     Object.assign(shader.uniforms, glowUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float occlusion;\nvarying float vAo;\nvarying vec3 vObjPos;\nvarying vec3 vObjNormal;\nvarying float vWorldY;')
@@ -191,6 +212,7 @@ function material(options, grain) {
         uniform float uGrainScale; uniform float uGrainCluster; uniform float uGrainDepth; uniform float uGrainTone; uniform float uGrainGloss;
         uniform float uEdgeRough; uniform float uSeamRough; uniform float uWall;
         uniform float uGlowOn; uniform vec3 uGlowDir[2]; uniform vec3 uGlowColor[2];
+        uniform float uDotOn; uniform vec3 uDotPos; uniform float uDotPower;
         uniform mat3 normalMatrix;
         float gH = 0.5; float gFade = 0.0; float gFw = 1.0; float gSmooth = 0.0; float gPower = 0.0;
         ${grainChunk}`)
@@ -224,6 +246,17 @@ function material(options, grain) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nif (uGrainDepth > 0.0 && gFade > 0.0) normal = g_perturb(normal, vObjPos, gFw, gFade);`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\nfloat ao = smoothstep(0.0, 1.0, vAo);\nreflectedLight.indirectDiffuse *= ao;\nreflectedLight.indirectSpecular *= mix(0.2, 1.0, ao);\nreflectedLight.directDiffuse *= mix(0.3, 1.0, ao);\nreflectedLight.directSpecular *= mix(0.15, 1.0, ao);\nif (uWall > 0.0) { float open = mix(0.05, 1.0, smoothstep(0.2, 0.75, normalize(vObjNormal).z)); reflectedLight.indirectSpecular *= open; reflectedLight.directSpecular *= open; reflectedLight.indirectDiffuse *= open; reflectedLight.directDiffuse *= open; }
 totalEmissiveRadiance += vec3(0.9, 0.2, 0.035) * 0.06 * gPower;
+// The mouse's sphere: a point light with a short, soft reach; like the glow it barely gets into
+// recesses (the baked occlusion), so it lights the surface around it and glints on the buttons.
+if (uDotOn * uDotPower > 0.0) {
+  vec3 toDot = uDotPos - geometryPosition;
+  float d = length(toDot);
+  vec3 l = toDot / max(d, 1e-3);
+  float reach = pow(saturate(1.0 - d / ${DOT_REACH.toFixed(1)}), 2.0);
+  vec3 irradiance = vec3(uDotPower * ${DOT_LIGHT.toFixed(1)}) * saturate(dot(geometryNormal, l)) * reach * mix(0.15, 1.0, smoothstep(0.4, 0.9, vAo));
+  reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor);
+  reflectedLight.directSpecular += irradiance * BRDF_GGX(l, geometryViewDir, geometryNormal, material);
+}
 if (uGlowOn > 0.0) {
   float exposed = pow(smoothstep(0.55, 0.95, vAo), 2.0);
   for (int i = 0; i < 2; i++) {
@@ -476,6 +509,8 @@ export async function mountDeck(stage, { base }) {
   const pitch = new Spring(0, 60, 0.9);
   const charge = new Spring(0, 40, 1); // the demo's --energy while it connects
   const heat = new Spring(0, 8, 1); // 0 blue, 1 amber once connected
+  const shine = new Spring(0, 90, 1); // the sphere's light, fading in and out
+  const shineAt = new Vector3(); // where it last was, in the Deck's own space
   // Only the controls are hit-tested: each mesh's bounding sphere rules most of them out at once,
   // and the body (127k triangles) never needs a test.
   const hits = controls.flatMap(control => control.holder.children);
@@ -519,9 +554,16 @@ export async function mountDeck(stage, { base }) {
   let pressed = null;
   let direction = null; // the d-pad arm under the pointer
   let pressedBy = ''; // pointerType of the press
+  let pointerKind = 'mouse';
   const local = new Vector3();
   const plane = new Plane();
   const inverse = new Matrix4();
+  const dot = document.createElement('div');
+  dot.className = 'deck-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  let dotAt = null; // the sphere's centre in the Deck's own space, or null when off the Deck
+  const dotPoint = new Vector3();
+  const facePlane = new Plane();
 
   function pointerAt(event) {
     const r = stage.getBoundingClientRect();
@@ -537,6 +579,24 @@ export async function mountDeck(stage, { base }) {
     hovered = hit ? controls.find(c => c.name === hit.object.userData.control) ?? null : null;
     deck.updateMatrixWorld();
     inverse.copy(deck.matrixWorld).invert();
+    dotAt = null;
+    if (pointerKind !== 'touch') {
+      if (hit) {
+        dotAt = dotPoint.copy(hit.point).applyMatrix4(inverse);
+      } else {
+        // The glass first, then the plate around it.
+        for (const z of [0, PLATE_Z]) {
+          facePlane.set(new Vector3(0, 0, 1), -z).applyMatrix4(deck.matrixWorld);
+          const p = ray.ray.intersectPlane(facePlane, dotPoint);
+          if (!p) continue;
+          p.applyMatrix4(inverse);
+          const inGlass = Math.abs(p.x) < GLASS.x && Math.abs(p.y) < GLASS.y;
+          if (z === 0 ? inGlass : onDeck(p.x, p.y)) { dotAt = p; break; }
+        }
+      }
+      dotAt?.setZ(dotAt.z + DOT_RADIUS);
+    }
+    stage.classList.toggle('has-dot', Boolean(dotAt));
     for (const control of controls) {
       const { part } = control;
       if (part.kind === 'stick') {
@@ -596,6 +656,7 @@ export async function mountDeck(stage, { base }) {
   }
 
   stage.addEventListener('pointermove', event => {
+    pointerKind = event.pointerType;
     pointer = pointerAt(event);
     aim();
     request();
@@ -638,6 +699,8 @@ export async function mountDeck(stage, { base }) {
   });
 
   stage.addEventListener('pointerdown', event => {
+    pointerKind = event.pointerType;
+    dot.classList.add('is-pressing');
     pointer = pointerAt(event);
     aim();
     pressed = hovered;
@@ -647,6 +710,7 @@ export async function mountDeck(stage, { base }) {
     if (pressed && pressedBy !== 'touch') send(pressed);
   });
   const release = event => {
+    dot.classList.remove('is-pressing');
     if (!pressed) return;
     const control = pressed;
     pressed = null;
@@ -708,7 +772,8 @@ export async function mountDeck(stage, { base }) {
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
     last = now;
     let moving = false;
-    for (const s of [yaw, pitch, charge, heat]) moving = s.step(dt) || moving;
+    shine.target = dotAt ? 1 : 0;
+    for (const s of [yaw, pitch, charge, heat, shine]) moving = s.step(dt) || moving;
     for (const c of controls) for (const s of [c.press, c.tiltX, c.tiltY]) moving = s.step(dt) || moving;
     draw();
     if (moving) request();
@@ -734,6 +799,9 @@ export async function mountDeck(stage, { base }) {
     mirror.matrix.copy(deck.matrix).premultiply(mirrorMatrix);
     mirror.matrixWorldNeedsUpdate = true;
     scene.updateMatrixWorld();
+    if (dotAt) shineAt.copy(dotAt);
+    glowUniforms.uDotPower.value = Math.max(0, shine.value);
+    glowUniforms.uDotPos.value.copy(shineAt).applyMatrix4(deck.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     renderer.render(scene, camera);
 
     if (frame) {
@@ -746,12 +814,27 @@ export async function mountDeck(stage, { base }) {
       frame.style.transform = homography(w, h, points);
       // The glass sheen slides as the Deck turns.
       frame.style.setProperty('--sheen', `${(yaw.value * 140).toFixed(1)}%`);
+      // The screen is HTML, out of WebGL's reach: it gets the sphere's light as a faint glow.
+      frame.style.setProperty('--dot-x', `${((shineAt.x / DISPLAY.width + 0.5) * 100).toFixed(2)}%`);
+      frame.style.setProperty('--dot-y', `${((0.5 - shineAt.y / DISPLAY.height) * 100).toFixed(2)}%`);
+      frame.style.setProperty('--dot-light', Math.max(0, shine.value).toFixed(3));
+    }
+    if (dotAt) {
+      // Where the sphere's centre lands, and how large it looks from there.
+      projected.copy(dotAt).applyMatrix4(deck.matrixWorld);
+      const depth = -projected.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      const size = (2 * DOT_RADIUS * height) / (2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
+      projected.project(camera);
+      const x = (projected.x + 1) / 2 * width;
+      const y = (1 - projected.y) / 2 * height;
+      dot.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(size / 40).toFixed(3)})`;
     }
   }
 
   // The first frame is drawn before the canvas replaces the poster, which shows the same pose.
   layout();
   stage.prepend(gl);
+  stage.append(dot);
   stage.setAttribute('data-3d', '');
   new ResizeObserver(layout).observe(stage);
   new IntersectionObserver(([entry]) => {

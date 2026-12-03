@@ -255,6 +255,38 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   background: linear-gradient(148deg, transparent calc(var(--sheen, 0%) - 30%), #eef4ff14 calc(var(--sheen, 0%) + 8%), #eef4ff05 calc(var(--sheen, 0%) + 30%), transparent calc(var(--sheen, 0%) + 62%));
 }
 .deck-stage.is-over-control { cursor: pointer; }
+/* The mouse over the Deck (src/deck3d.js): a small glossy white sphere, resting
+   on the Deck with its shadow; it dips when pressed. Drawn 40 px wide, scaled to its size. */
+.deck-stage.has-dot, .deck-stage.has-dot * { cursor: none !important; }
+/* Its light on the screen: the screen is HTML, so deck3d lights it with this glow (a circle of
+   the light’s 34 mm reach on the 159.4 x 99.6 mm panel). */
+.deck-stage[data-3d] .portal-frame::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(ellipse 21.3% 34.1% at var(--dot-x, 50%) var(--dot-y, 50%), #ffffff26, #ffffff0d 45%, transparent);
+  opacity: var(--dot-light, 0);
+}
+.deck-dot {
+  position: absolute;
+  z-index: 3;
+  top: -20px;
+  left: -20px;
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 34% 28%, #fff 0 8%, #f4f4f2 20%, #d6d6d3 46%, #9c9c99 76%, #5e5e5c 100%);
+  box-shadow: 0 0 16px 1px #ffffff40, inset -4px -6px 10px #0000004d;
+  filter: drop-shadow(5px 9px 6px #000000b3);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.deck-stage.has-dot .deck-dot { display: block; }
+.deck-dot.is-pressing { width: 34px; height: 34px; top: -17px; left: -17px; }
 .portal-frame, .tour-screen {
   /* The Deck's 16:10 display in deck-frame.webp, the 3D model at rest (src/deck3d.js frames the
      Deck at 89% of the stage's width, its middle 43.6% from the top, seen from 7.5 degrees above):
