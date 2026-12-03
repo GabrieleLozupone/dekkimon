@@ -90,7 +90,7 @@ async function page(href, name, description, body, group = href) {
 
 await mkdir(path.join(out, 'media'), { recursive: true });
 await cp(path.join(here, 'assets'), path.join(out, 'assets'), { recursive: true });
-const portalIcons = ['portal/controller.svg', 'portal/console.svg', 'portal/settings.svg', 'portal/options-badge.svg', 'l1.svg', 'r1.svg'];
+const portalIcons = ['portal/console.svg'];
 const portalAssets = path.join(out, 'assets', 'portal');
 await mkdir(portalAssets, { recursive: true });
 await Promise.all(portalIcons.map(icon => copyFile(path.join(repo, 'gui', 'res', icon), path.join(portalAssets, path.basename(icon)))));

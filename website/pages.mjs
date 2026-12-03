@@ -12,7 +12,6 @@ const icons = {
   terminal: '<path d="m5 6 5 6-5 6m8 0h6"/>',
   coffee: '<path d="M4 9h13v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9Zm13 1h2a2.5 2.5 0 0 1 0 5h-2M8 3v3m5-3v3"/>',
   github: '<path fill="currentColor" stroke="none" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54l-.02-2.1c-3.13.68-3.8-1.33-3.8-1.33-.5-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.1-2.99 0 0 .95-.3 3.09 1.16a10.71 10.71 0 0 1 5.63 0c2.14-1.46 3.08-1.16 3.08-1.16.62 1.56.23 2.71.12 3A4.37 4.37 0 0 1 19.15 11c0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08l-.02 3.49c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"/>',
-  bars: '<path fill="currentColor" stroke="none" d="M2 17h3v4H2zm5-4h3v8H7zm5-4h3v12h-3zm5-5h3v17h-3z"/>',
   menu: '<path d="M4 8h16M4 16h10"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
   power: '<path d="M12 3v8m-5.2-4.6a7.5 7.5 0 1 0 10.4 0"/>',
@@ -57,30 +56,79 @@ export function demo(root, alt = 'The Dekkimon app opening a Remote Play session
   </div>`;
 }
 
+// Material Symbols Rounded (the app's subset, gui/res/fonts): code points as in Icon.qml.
+const symbols = {
+  controller: '', settings: '', disconnect: '', volume: '', mic: '',
+  picture: '', stats: '', chevron: '',
+};
+
+function symbol(name, extra = '') {
+  return `<i class="ms${extra}">${symbols[name]}</i>`;
+}
+
+// The app's SignalBars: four rising bars, all lit for "Excellent".
+const signalBars = `<svg class="signal-bars" viewBox="0 0 24 20" aria-hidden="true">${[0, 1, 2, 3]
+  .map(i => `<rect x="${i * 6.5}" y="${20 - (i + 1) * 5}" width="4.5" height="${(i + 1) * 5}" rx="2"/>`).join('')}</svg>`;
+
+// Controller glyphs, as gui/src/qml/controls/Glyph.qml draws them.
+function glyph(name) {
+  if (name === 'options') return '<span class="glyph"><i></i><i></i><i></i></span>';
+  return `<span class="glyph${name.length > 1 ? ' glyph-key' : ''}">${name}</span>`;
+}
+
+// The home screen of the app (gui/src/qml/PortalHome.qml and PortalTopBar.qml), built in HTML at
+// 1280 x 800 units, so the sizes below are the app's pixels.
 function portalChrome() {
-  const appIcon = name => image(`assets/portal/${name}.svg`, '', 48, 48);
+  const title = (small, status, extra) => `<div class="screen-title ${extra}">
+      <span>${small}</span><strong>Living room PS5</strong><span>${status}</span>
+    </div>`;
   return `
     <div class="screen-header screen-idle">
-      <div class="screen-tabs"><span>${appIcon('controller')}</span><span>${appIcon('console')}</span><span>${appIcon('settings')}</span></div>
-      <div class="screen-corner"><span class="screen-signal">${icon('bars')} Excellent</span><time>8:19 PM</time></div>
+      <div class="screen-tabs screen-glass">
+        <span class="screen-tab is-current">${symbol('controller')}</span>
+        <span class="screen-tab"><img src="assets/portal/console.svg" alt="" width="32" height="32"></span>
+        <span class="screen-tab">${symbol('settings')}</span>
+      </div>
+      <div class="screen-corner"><span class="screen-chip screen-glass">${signalBars}Excellent</span><time>8:19 PM</time></div>
     </div>
-    <div class="screen-copy screen-idle"><span>Connect to “Living room PS5”</span><span>Available on your network</span></div>
+    ${title('Connect to', 'Available on your network', 'screen-idle')}
+    ${title('Connecting to', 'Starting Remote Play', 'screen-starting')}
     <span class="screen-globe-target screen-idle" data-connect-target></span>
-    <div class="screen-hints screen-idle">
-      <span class="screen-hint screen-connect-hint" data-connect-target><span class="screen-glyph">A</span> Connect</span>
-      <span class="screen-hint"><span class="screen-hint-glyphs">${appIcon('l1')}${appIcon('r1')}</span> Switch tabs</span>
-      <span class="screen-hint">${appIcon('options-badge')} Quick menu</span>
+    <div class="screen-hints screen-glass screen-idle">
+      <span class="screen-hint">${glyph('L1')}${glyph('R1')}Switch tabs</span>
+      <span class="screen-hint">${glyph('options')}Quick menu</span>
     </div>
-    <div class="screen-copy screen-starting"><span>Connecting to “Living room PS5”</span><span>Starting Remote Play</span></div>`;
+    <div class="screen-cta screen-glass screen-idle">
+      <span class="screen-cta-pill" data-connect-target>${glyph('A')}Connect</span>
+    </div>`;
+}
+
+// The in-stream quick menu (gui/src/qml/PortalQuickMenu.qml): glass over a blurred copy of the game.
+function quickMenu() {
+  const row = (icon, label, end, extra = '') => `<span class="qm-row${extra}">${icon}<span class="qm-label">${label}</span>${end}</span>`;
+  const chevron = symbol('chevron', ' qm-chevron');
+  const toggle = '<span class="qm-switch"></span>';
+  return `<div class="quick-menu">
+      <div class="qm-status"><time>8:19 PM</time><span>Excellent ${signalBars}</span></div>
+      <div class="qm-tiles">
+        <span class="qm-tile is-focused">${symbol('controller')}<span><b>Return to game</b></span></span>
+        <span class="qm-tile">${symbol('disconnect')}<span><b>Disconnect</b><small>Leave Remote Play</small></span></span>
+      </div>
+      ${row(signalBars, '<b>Excellent · up to 30 Mbps</b><small>Stream 38.6 Mbps · 0.2% loss</small>', chevron)}
+      ${row(symbol('volume'), '', '', ' qm-volume').replace('<span class="qm-label"></span>', '<span class="qm-slider"><i></i></span>')}
+      ${row(symbol('mic'), '<b>Microphone</b>', toggle)}
+      ${row(symbol('picture'), '<b>Picture &amp; HDR</b>', `<span class="qm-value">Fit</span>${chevron}`)}
+      ${row(symbol('stats'), '<b>Performance overlay</b>', toggle)}
+    </div>`;
 }
 
 const tourScreens = [
-  { id: 'consoles', tab: 'Consoles', alt: 'The Dekkimon console library', title: 'Pair once. Play at home or away.', text: 'Keep your PS5 and PS4 in one library. Sign in with a QR code on your phone, then wake your console and connect from Gaming Mode.', link: ['guides/first-connection/', 'Connect your console'] },
+  { id: 'consoles', tab: 'Consoles', alt: 'The Dekkimon console library', title: 'Pair once. Play at home or away.', text: 'Every PS5 and PS4 you pair gets its own card, with a blue light when it’s on and amber in rest mode. Connect wakes a sleeping console, and Add console signs you in with a QR code on your phone.', link: ['guides/first-connection/', 'Connect your console'] },
   { id: 'pair-console', tab: 'Pairing', alt: 'The Pair your PlayStation screen', title: 'Pairing that fits the controller.', text: 'Enter the console address and the 8-digit code shown on your PlayStation, all with the Deck’s buttons and on-screen keyboard.', link: ['guides/first-connection/', 'Pair your PlayStation'] },
-  { id: 'stream-menu', tab: 'Quick menu', alt: 'The in-stream quick menu', title: 'Adjust your stream while you play.', text: 'Press R4 to check Wi-Fi or adjust your picture, volume and microphone. L4 opens the PS menu, and a left trackpad click acts as the touchpad.', link: ['guides/controls/', 'See the controls'] },
+  { id: 'stream-menu', tab: 'Quick menu', alt: 'The in-stream quick menu over the blurred game', title: 'Adjust your stream while you play.', text: 'Press R4 to check Wi-Fi or adjust your picture, volume and microphone. The menu sits on a blurred copy of your game. L4 opens the PS menu, and a left trackpad click acts as the touchpad.', link: ['guides/controls/', 'See the controls'] },
   { id: 'connection-page', tab: 'Connection', alt: 'The connection details page', title: 'Know what your Wi-Fi can do.', text: 'See signal, link speed and live bitrate side by side, with the speed each quality level needs.', link: ['guides/network-optimization/', 'Optimize your network'] },
   { id: 'stream-picture-hdr', tab: 'Picture & HDR', alt: 'The Picture and HDR menu', title: 'Make the picture yours.', text: 'Switch screen fit, rendering quality and HDR without leaving your game.', link: ['guides/settings/', 'Explore the settings'] },
-  { id: 'settings-streaming', tab: 'Settings', alt: 'The streaming settings page', title: 'Separate settings for home and away.', text: 'Choose resolution, frame rate, bitrate and codec for each console type, with different defaults when you play over the internet.', link: ['guides/settings/', 'Explore the settings'] },
+  { id: 'settings-streaming', tab: 'Settings', alt: 'The Streaming category of the settings', title: 'Separate settings for home and away.', text: 'Pick a category on the left to see its options on the right. Choose resolution, frame rate, bitrate and codec for each console type, with different defaults when you play over the internet. L1 and R1 switch between Remote Play, Consoles and Settings.', link: ['guides/settings/', 'Explore the settings'] },
 ];
 
 const highlights = [
@@ -107,13 +155,13 @@ export function home() {
         ${image('assets/deck-frame.webp', 'Front view of a Steam Deck', 1600, 760, 'class="deck-frame" fetchpriority="high"')}
         <div class="portal-frame" aria-hidden="true">
           <div class="portal-stage">
-            ${image('assets/portal-still.webp', '', 960, 629, 'class="portal-still"')}
-            ${image('assets/portal-stream.webp', '', 960, 629, 'class="portal-stream" fetchpriority="low"')}
+            ${image('assets/portal-still.webp', '', 960, 600, 'class="portal-still"')}
+            ${image('assets/portal-stream.webp', '', 960, 600, 'class="portal-stream" fetchpriority="low"')}
             <canvas class="portal-canvas" hidden></canvas>
             ${portalChrome()}
-            <div class="stream-toast">Connected · 1080p · 60 fps</div>
-            <span class="stream-hint"><span class="screen-key">R4</span> Quick menu</span>
-            ${image('assets/quick-menu.webp', '', 430, 800, 'class="quick-menu" loading="lazy" decoding="async"')}
+            <div class="stream-toast screen-glass">Connected · 1080p · 60 fps</div>
+            <span class="stream-hint screen-glass">${glyph('R4')}Quick menu</span>
+            ${quickMenu()}
           </div>
         </div>
       </div>
@@ -148,10 +196,10 @@ export function home() {
     <div class="tour-scene reveal">
       <div class="tour-deck">
         ${image('assets/deck-frame.webp', '', 1600, 760, 'class="deck-frame" loading="lazy" decoding="async"')}
-        <button type="button" class="tour-screen" aria-label="Enlarge the current screen">
+        <button type="button" class="tour-screen" aria-label="Enlarge the current screen"><span class="screen-box">
           ${tourScreens.map(({ id, alt }, index) => image(`assets/tour/${id}.webp`, alt, 1280, 800, `data-screen="${id}" loading="lazy" decoding="async"${index ? '' : ' class="is-active"'}`)).join('')}
           <span class="zoom-chip">${icon('expand')} Enlarge</span>
-        </button>
+        </span></button>
       </div>
     </div>
     <div class="wrap tour-panel reveal">
@@ -223,7 +271,7 @@ export function install(article, toc) {
       <div class="install-deck">
         <div class="tour-deck">
           ${image('../assets/deck-frame.webp', 'Dekkimon running on a Steam Deck', 1600, 760, 'class="deck-frame" fetchpriority="high"')}
-          <span class="tour-screen">${image('../assets/tour/home.webp', '', 1280, 800, 'class="is-active" fetchpriority="high"')}</span>
+          <span class="tour-screen"><span class="screen-box">${image('../assets/tour/home.webp', '', 1280, 800, 'class="is-active" fetchpriority="high"')}</span></span>
         </div>
       </div>
     </div>
@@ -292,7 +340,7 @@ export function credits() {
         <dd>Phone sign-in uses <a href="https://www.nayuki.io/page/qr-code-generator-library">qrcodegen</a> by Project Nayuki, under the <a href="${repo}/blob/main/third-party/qrcodegen/qrcodegen.hpp">MIT license</a>.</dd>
       </div>
       <div><dt>Typography</dt>
-        <dd><a href="../assets/fonts/OFL-Sora.txt">Sora</a> and <a href="../assets/fonts/OFL-ZenKakuGothicNew.txt">Zen Kaku Gothic New</a> are self-hosted under the SIL Open Font License 1.1.</dd>
+        <dd><a href="../assets/fonts/OFL-Sora.txt">Sora</a>, <a href="../assets/fonts/OFL-ZenKakuGothicNew.txt">Zen Kaku Gothic New</a> and <a href="../assets/fonts/OFL-Inter.txt">Inter</a> are self-hosted under the SIL Open Font License 1.1. Icons in the app and its preview are <a href="../assets/fonts/LICENSE-MaterialSymbols.txt">Material Symbols</a> by Google, under the Apache License 2.0.</dd>
       </div>
       <div><dt>Non-affiliation</dt>
         <dd>Dekkimon is an independent project and is not affiliated with, endorsed by, or certified by Sony Interactive Entertainment or Valve. PlayStation, PS5, PS4, and DualSense are trademarks of Sony Interactive Entertainment. Steam and Steam Deck are trademarks of Valve Corporation.</dd>

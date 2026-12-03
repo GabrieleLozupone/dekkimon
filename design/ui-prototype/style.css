@@ -6,6 +6,10 @@
   --page-text: #d9dde7;
   --page-dim: #8a91a3;
 }
+/* The app's fonts (gui/res/fonts): Inter, and the Material Symbols Rounded subset the app ships,
+   addressed by code point like gui/src/qml/controls/Icon.qml. */
+@font-face { font-family: Inter; src: url("../../gui/res/fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; }
+@font-face { font-family: "Material Symbols Rounded"; src: url("../../gui/res/fonts/MaterialSymbolsRounded.ttf") format("truetype"); font-weight: 100 700; font-display: block; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--page-text); font-family: Inter, system-ui, sans-serif; }
 .proto-head { padding: 22px 16px 0; text-align: center; }
@@ -16,7 +20,7 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
 .deck-frame { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
 /* Active 16:10 area of the Deck photo (same numbers as the website). */
 .screen { position: absolute; left: 25.8125%; top: 10.3947%; width: 48.75%; height: 67.2368%; overflow: hidden; background: #000; }
-.controls { width: min(100%, 1180px); display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; }
+.controls { width: min(100%, 1180px); display: grid; grid-template-columns: 3fr 1fr; gap: 18px; }
 .chips button[aria-pressed="true"] { background: #f1f3f7; color: #0c0e13; border-color: #f1f3f7; }
 .controls section { background: #0d1119; border: 1px solid #1c2230; border-radius: 16px; padding: 14px 16px; }
 .controls h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--page-dim); font-weight: 600; }
@@ -32,21 +36,21 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
    The app, drawn at the Deck's 1280x800 and scaled to the screen. Pixel values map 1:1 to QML.
    ------------------------------------------------------------------------------------------- */
 .stage {
-  /* Design tokens: these are the values to port to QML (Theme.qml). */
+  /* Design tokens, as shipped in 0.3.0: gui/src/qml/controls/Theme.js. */
   --text: #f5f6f9;
-  --text-2: rgba(236, 239, 246, .64);
-  --text-3: rgba(236, 239, 246, .42);
-  --glass: rgba(20, 23, 30, .50);          /* panels and cards, over blur */
-  --glass-solid: rgba(18, 21, 28, .90);    /* same, when there is no blur */
-  --glass-modal: rgba(26, 29, 37, .62);
-  --glass-modal-solid: rgba(24, 27, 35, .96);
+  --text-2: #a3a7b1;
+  --text-3: #71757f;
+  --glass: rgba(7, 8, 12, .80);            /* panels and bars: 80% near-black over the blur */
+  --glass-solid: rgba(5, 6, 10, .95);      /* same, when nothing can be blurred */
+  --glass-modal: rgba(10, 11, 16, .85);
+  --glass-modal-solid: rgba(8, 9, 13, .97);
   --tile: rgba(255, 255, 255, .075);
   --tile-hover: rgba(255, 255, 255, .11);
   --tile-focus: rgba(255, 255, 255, .17);
   --ring: rgba(255, 255, 255, .92);
   --line: rgba(255, 255, 255, .10);
   --accent: #3d86ff;
-  --scrim: rgba(4, 6, 10, .38);
+  --scrim: rgba(4, 6, 9, .38);
   --blur-panel: 34px;
   --blur-modal: 44px;
   --r-tile: 18px;
@@ -102,12 +106,9 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
 .icon { container-type: size; display: inline-grid; place-items: center; line-height: 1; }
 .icon i { grid-area: 1 / 1; font-size: 100cqh; line-height: 1; font-style: normal; }
 .ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
-.focused .ms, .tab.active .ms, .check .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 48; }
-.icon .ph-fill { opacity: 0; }
-.focused .icon .ph-fill, .tab.active .icon .ph-fill { opacity: 1; }
-.focused .icon .ph, .tab.active .icon .ph { opacity: 0; }
-.console-icon { width: 30px; }
-.console-icon svg { height: 100%; width: auto; margin: auto; }
+.focused .ms, .tab.active .ms, .rail-item.current .ms, .check .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 48; }
+/* Icons Material doesn't have: the app's own monochrome SVGs (gui/res/portal), tinted with currentColor. */
+.icon .svg { grid-area: 1 / 1; width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .muted { color: var(--text-2); }
 
 /* Anything focusable. The focus look is the same everywhere: brighter fill + white ring. */
@@ -145,32 +146,40 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
 /* Button glyphs (Steam Deck style) */
 .glyph { width: 32px; height: 32px; border-radius: 50%; background: #f1f2f5; color: #0c0e13; font-size: 16px; font-weight: 600; display: inline-grid; place-items: center; flex: none; }
 .glyph.shoulder { border-radius: 8px; width: 42px; font-size: 14px; }
-.focused .glyph, .pill.focused .glyph { background: #0c0e13; color: #fff; }
+.glyph.options { gap: 3px; place-content: center; }
+.glyph.options i { display: block; width: 13px; height: 2px; border-radius: 1px; background: currentColor; }
+.focused .glyph, .pill.focused .glyph, .cta .glyph { background: #0c0e13; color: #fff; }
 
-/* ---------- Home ---------- */
-.topbar { position: absolute; left: 40px; right: 40px; top: 30px; height: 76px; display: flex; align-items: center; justify-content: space-between; }
-.tabs { display: flex; gap: 8px; padding: 7px; border-radius: 38px; }
+/* ---------- Home (PortalHome.qml, PortalTopBar.qml) ---------- */
+.topbar { position: absolute; left: 40px; right: 40px; top: 32px; height: 76px; display: flex; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 4px; height: 76px; align-items: center; padding: 0 6px; border-radius: 38px; }
 .tab { width: 62px; height: 62px; border-radius: 31px; display: grid; place-items: center; color: var(--text-2); }
 .tab .icon { width: 32px; height: 32px; }
+/* The current tab is a grey disc with a filled icon; L1 / R1 move it. */
 .tab.active { color: var(--text); background: rgba(255, 255, 255, .12); }
-.tab.focused { background: #fff; color: #0c0e13; box-shadow: 0 0 0 5px rgba(255,255,255,.1); }
-.status { display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; letter-spacing: .2px; }
+.tab.focused { box-shadow: inset 0 0 0 2px var(--ring); }
+.status { display: flex; align-items: center; gap: 18px; font-size: 25px; font-weight: 500; }
 .chip { height: 52px; border-radius: 26px; padding: 0 20px; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 500; }
-.chip .icon { width: 26px; height: 26px; }
-.home-title { position: absolute; left: 48px; top: 140px; max-width: 760px; }
-.home-title h2 { margin: 0; font-size: 42px; font-weight: 500; letter-spacing: -.2px; line-height: 1.15; }
-.home-title p { margin: 12px 0 0; font-size: 20px; color: var(--text-2); }
-.connect-cta { position: absolute; left: 48px; top: 276px; }
-.pill.cta { height: 76px; border-radius: 38px; padding: 0 36px 0 18px; font-size: 24px; gap: 16px; min-width: 250px; justify-content: flex-start; }
-.pill.cta .glyph { width: 44px; height: 44px; font-size: 21px; }
-.hints { position: absolute; left: 40px; bottom: 28px; height: 66px; border-radius: 33px; padding: 0 26px 0 16px; display: flex; align-items: center; gap: 30px; font-size: 20px; color: var(--text-2); }
-.hint { display: flex; align-items: center; gap: 10px; }
+.bars { width: 24px; height: 20px; fill: #eef4ff; flex: none; }
+.home-title { position: absolute; left: 48px; top: 136px; max-width: 590px; display: grid; gap: 4px; line-height: 1.21; }
+.home-title small { font-size: 20px; color: var(--text-2); }
+.home-title h2 { margin: 0; font-size: 42px; font-weight: 500; }
+.home-title p { margin: 0; padding-top: 6px; font-size: 20px; color: var(--text-2); }
+.home-title.wide { max-width: 1180px; }
+/* Ⓐ's action, bottom right: a glass bar the height of the hints with a 48 px pill inside. */
+.cta-bar { position: absolute; right: 40px; bottom: 30px; height: 66px; border-radius: 33px; padding: 0 8px; display: flex; align-items: center; }
+.pill.cta { height: 48px; border-radius: 24px; padding: 0 24px 0 8px; gap: 10px; font-size: 20px; background: #fff; color: #0c0e13; box-shadow: none; }
+.pill.cta.focused { box-shadow: 0 0 0 5px rgba(255, 255, 255, .12); }
+.hints { position: absolute; left: 40px; bottom: 30px; height: 66px; border-radius: 33px; padding: 0 7px; display: flex; align-items: center; gap: 6px; font-size: 20px; color: var(--text-2); }
+.hint { display: flex; align-items: center; gap: 8px; }
+.hints .hint { height: 48px; padding: 0 14px; border-radius: 24px; }
 .hint b { color: var(--text); font-weight: 500; }
 
 /* Consoles: wide cards, illustration on the left (same layout as the app today) */
 .consoles { position: absolute; left: 40px; right: 40px; top: 300px; display: flex; gap: 24px; align-items: stretch; }
 .console-card { width: 440px; height: 290px; border-radius: 28px; padding: 22px 26px 24px 18px; display: flex; gap: 18px; position: relative; overflow: hidden; }
-.console-art { width: 92px; height: 244px; flex: none; align-self: center; filter: drop-shadow(0 8px 18px rgba(0,0,0,.45)); }
+/* design/generated-assets renders (gui/res/art), widened by 30% like PortalConsoles.qml. */
+.console-art { width: 120px; height: 244px; flex: none; align-self: center; object-fit: fill; }
 .console-card .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; min-width: 0; }
 .console-card h3 { margin: 0 0 4px; font-size: 25px; font-weight: 500; }
 .console-card p { margin: 0; font-size: 17px; color: var(--text-2); display: flex; align-items: center; gap: 9px; }
@@ -182,8 +191,7 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
 .dot { width: 10px; height: 10px; border-radius: 5px; background: #46d483; flex: none; }
 .dot.sleep { background: #f3b443; }
 .console-card.add { width: 270px; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 24px; border: 2px dashed rgba(255,255,255,.16); background: rgba(255,255,255,.03); }
-.console-card.add .plus { width: 72px; height: 72px; border-radius: 36px; display: grid; place-items: center; background: rgba(255,255,255,.08); }
-.console-card.add .plus .icon { width: 36px; height: 36px; }
+.console-card.add .add-art { width: 150px; height: 150px; object-fit: contain; }
 .console-card.add h3 { margin: 6px 0 0; font-size: 23px; }
 .console-card.add p { display: block; font-size: 15px; line-height: 1.4; }
 
@@ -226,8 +234,8 @@ html, body { margin: 0; background: var(--page); color: var(--page-text); font-f
   border-width: 0 0 0 1px; display: flex; flex-direction: column; gap: 12px;
 }
 .quick-status { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 6px; font-size: 25px; font-weight: 500; }
-.quick-status .icons { display: flex; gap: 14px; color: var(--text); }
-.quick-status .icons .icon { width: 28px; height: 28px; }
+.quick-status .link { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 400; color: var(--text-2); }
+.quick-status .bars { width: 26px; height: 22px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tile.big { height: 164px; padding: 20px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: 20px; font-weight: 500; }
 .tile.big .icon { width: 46px; height: 46px; }

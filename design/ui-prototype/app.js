@@ -7,84 +7,29 @@ const stage = $('#stage');
 const layers = { screen: $('#screenLayer'), panel: $('#panelLayer'), modal: $('#modalLayer') };
 
 // ---------------------------------------------------------------------------------------------
-// Icons (24x24, stroke). Generic shapes, no platform logos.
+// Icons: the Material Symbols Rounded subset the app ships, by code point (gui/src/qml/controls/
+// Icon.qml); the app's own SVGs where Material has no icon (console, Options badge).
 // ---------------------------------------------------------------------------------------------
-const P = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
-const ICONS = {
-  // Controller: rounded body with grips, D-pad, four face buttons, two sticks.
-  controller: P('<path d="M8.1 6.6h7.8c2.2 0 4.1 1.5 4.6 3.6l1.3 5.6c.5 2.2-1.2 4.3-3.4 4.3-1.1 0-2.1-.6-2.7-1.5l-.9-1.4H9.2l-.9 1.4c-.6.9-1.6 1.5-2.7 1.5-2.2 0-3.9-2.1-3.4-4.3l1.3-5.6c.5-2.1 2.4-3.6 4.6-3.6Z"/><path d="M7.4 9.6v3.2M5.8 11.2H9"/><circle cx="9.6" cy="14.6" r="1.1"/><circle cx="14.4" cy="14.6" r="1.1"/><circle cx="16.6" cy="9.4" r=".75" fill="currentColor" stroke="none"/><circle cx="16.6" cy="12.6" r=".75" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".75" fill="currentColor" stroke="none"/><circle cx="18.2" cy="11" r=".75" fill="currentColor" stroke="none"/>'),
-  disconnect: P('<path d="M7 9h8.5a4.2 4.2 0 0 1 4 3l.3 1"/><path d="M11.7 16H8.4l-1.8 1.8a2.6 2.6 0 0 1-4.4-2.5l1-3.6A4.4 4.4 0 0 1 4.7 9.6"/><path d="M16 15.5l4.5 4.5M20.5 15.5 16 20"/><path d="M12 3.5v2.5"/>'),
-  // Console standing upright: two side panels that flare at the top, a narrow core between them.
-  console: P('<path d="M10.6 3.2 6.4 2.4c.4 6.4 1.7 12.4 2.3 16.4.2 1.2-.1 2.2-.5 2.9h2.4Z"/><path d="M13.4 3.2l4.2-.8c-.4 6.4-1.7 12.4-2.3 16.4-.2 1.2.1 2.2.5 2.9h-2.4Z"/><path d="M11.2 3.4h1.6v18h-1.6Z" fill="currentColor" stroke="none"/>'),
-  // Cog with eight rounded teeth.
-  gear: P('<path d="M10.3 2.9h3.4l.5 2.4c.6.2 1.2.5 1.7.9l2.3-.8 1.7 2.9-1.8 1.6c.1.7.1 1.3 0 2l1.8 1.6-1.7 2.9-2.3-.8c-.5.4-1.1.7-1.7.9l-.5 2.4h-3.4l-.5-2.4c-.6-.2-1.2-.5-1.7-.9l-2.3.8-1.7-2.9 1.8-1.6c-.1-.7-.1-1.3 0-2L4.1 8.3l1.7-2.9 2.3.8c.5-.4 1.1-.7 1.7-.9Z"/><circle cx="12" cy="12" r="2.9"/>'),
-  play: P('<path d="M8 5.5v13l10.5-6.5Z"/>'),
-  power: P('<path d="M12 3v8"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0"/>'),
-  mic: P('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
-  volume: P('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
-  picture: P('<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>'),
-  chart: P('<path d="M5 20V10M10 20V5M15 20v-8M20 20v-4"/>'),
-  globe: P('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 14.2 0 17M12 3.5c-2.6 2.8-2.6 14.2 0 17"/>'),
-  user: P('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
-  box: P('<path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4Z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/>'),
-  download: P('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
-  chevron: P('<path d="m9.5 6 6 6-6 6"/>'),
-  back: P('<path d="m14.5 6-6 6 6 6"/>'),
-  check: P('<path d="m5.5 12.5 4.2 4.2 8.8-9.4"/>', 'stroke-width="2.4"'),
-  plus: P('<path d="M12 5v14M5 12h14"/>'),
-  battery: P('<rect x="3" y="7.5" width="16" height="9" rx="2.2"/><path d="M21 10.5v3"/><rect x="5" y="9.5" width="10" height="5" rx="1" fill="currentColor" stroke="none"/>'),
-  keyboard: P('<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10h0M10 10h0M13 10h0M16 10h0M8 14h8"/>'),
-  info: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h0"/>'),
+const SYMBOLS = {
+  controller: '', disconnect: '', gear: '', play: '', power: '', mic: '',
+  volume: '', picture: '', quality: '', stats: '', globe: '', user: '',
+  box: '', download: '', chevron: '', back: '', check: '', plus: '',
+  battery: '', info: '', wifi: '', keyboard: '', update: '',
 };
-function wifiIcon(level = 4) {
-  const bars = [0, 1, 2, 3].map(i => `<rect x="${3 + i * 5}" y="${16 - i * 4}" width="3" height="${4 + i * 4}" rx="1" fill="currentColor" opacity="${i < level ? 1 : .3}"/>`).join('');
-  return `<svg viewBox="0 0 24 24">${bars}</svg>`;
-}
-// Larger console illustration for the console cards: white side panels, black core, status light.
-function consoleArt(light = '#3d8bff', small = false) {
-  if (small) return `<svg viewBox="0 0 120 300" aria-hidden="true"><path d="M44.6 12 9 4c3 70 15 150 21.6 214 1.6 15.6-1.4 34-6.2 72h19.2Z M75.4 12 111 4c-3 70-15 150-21.6 214-1.6 15.6 1.4 34 6.2 72H76.2Z" fill="currentColor"/><path d="M50 16h20l-1 270H51Z" fill="currentColor" opacity=".45"/></svg>`;
-  return `<svg class="console-art" viewBox="0 0 120 300" aria-hidden="true">
-    <defs>
-      <linearGradient id="finL" x1="0" x2="1"><stop offset="0" stop-color="#c9ced8"/><stop offset=".55" stop-color="#f6f7fa"/><stop offset="1" stop-color="#e4e7ee"/></linearGradient>
-      <linearGradient id="finR" x1="1" x2="0"><stop offset="0" stop-color="#b9bfca"/><stop offset=".55" stop-color="#eef0f4"/><stop offset="1" stop-color="#dde1e8"/></linearGradient>
-      <linearGradient id="core" x1="0" x2="1"><stop offset="0" stop-color="#05060a"/><stop offset=".5" stop-color="#1c2029"/><stop offset="1" stop-color="#06070b"/></linearGradient>
-      <filter id="glow" x="-2" y="-.1" width="5" height="1.2"><feGaussianBlur stdDeviation="1.6"/></filter>
-    </defs>
-    <ellipse cx="60" cy="293" rx="40" ry="5" fill="#000" opacity=".45"/>
-    <path d="M47 14h26l-1.2 276H48.2Z" fill="url(#core)"/>
-    <path d="M46.5 18 45.4 286" stroke="${light}" stroke-width="2.4" filter="url(#glow)" opacity=".9"/>
-    <path d="M73.5 18l1.1 268" stroke="${light}" stroke-width="2.4" filter="url(#glow)" opacity=".9"/>
-    <path d="M46.5 18 45.4 286M73.5 18l1.1 268" stroke="${light}" stroke-width=".9"/>
-    <path d="M44.6 12 9 4c3 70 15 150 21.6 214 1.6 15.6-1.4 34-6.2 72h19.2Z" fill="url(#finL)"/>
-    <path d="M75.4 12 111 4c-3 70-15 150-21.6 214-1.6 15.6 1.4 34 6.2 72H76.2Z" fill="url(#finR)"/>
-    <path d="M44.6 12 9 4c3 70 15 150 21.6 214" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>
-  </svg>`;
-}
-// Icon sets. Same names everywhere in the UI; each set maps them to its own glyph.
-const SETS = {
-  material: {
-    controller: 'sports_esports', disconnect: 'videogame_asset_off', gear: 'settings', play: 'play_arrow', power: 'power_settings_new',
-    mic: 'mic', volume: 'volume_up', picture: 'tune', chart: 'equalizer', globe: 'public', user: 'person', box: 'inventory_2',
-    download: 'download', chevron: 'chevron_right', back: 'arrow_back', check: 'check', plus: 'add', battery: 'battery_horiz_075',
-    info: 'info', wifi: 'signal_cellular_alt', keyboard: 'keyboard',
-  },
-  phosphor: {
-    controller: 'game-controller', disconnect: 'sign-out', gear: 'gear-six', play: 'play', power: 'power',
-    mic: 'microphone', volume: 'speaker-high', picture: 'sliders-horizontal', chart: 'chart-bar', globe: 'globe-simple', user: 'user',
-    box: 'archive', download: 'download-simple', chevron: 'caret-right', back: 'arrow-left', check: 'check', plus: 'plus',
-    battery: 'battery-high', info: 'info', wifi: 'cell-signal-full', keyboard: 'keyboard',
-  },
-};
-let iconSet = 'material';
+const SVGS = { console: 'console', 'console-filled': 'console-filled', options: 'options-badge' };
 const icon = (name) => {
-  if (name === 'console') return `<span class="icon console-icon">${consoleArt('currentColor', true)}</span>`;
-  const g = SETS[iconSet][name];
-  if (!g) return '';
-  return iconSet === 'material'
-    ? `<span class="icon"><i class="ms">${g}</i></span>`
-    : `<span class="icon"><i class="ph ph-${g}"></i><i class="ph-fill ph-${g}"></i></span>`;
+  if (SVGS[name]) return `<span class="icon"><i class="svg" style="--src: url('../../gui/res/portal/${SVGS[name]}.svg')"></i></span>`;
+  return SYMBOLS[name] ? `<span class="icon"><i class="ms">${SYMBOLS[name]}</i></span>` : '';
 };
-const glyph = (k) => `<span class="glyph${k.length > 1 ? ' shoulder' : ''}">${k}</span>`;
+// The app's SignalBars (all four lit: "Excellent").
+const bars = () => `<svg class="bars" viewBox="0 0 24 20" aria-hidden="true">${[0, 1, 2, 3]
+  .map(i => `<rect x="${i * 6.5}" y="${20 - (i + 1) * 5}" width="4.5" height="${(i + 1) * 5}" rx="2"/>`).join('')}</svg>`;
+// Console renders from design/generated-assets, as the app bundles them (gui/res/art).
+const consoleArt = (name) => `<img class="console-art" src="../../gui/res/art/console-${name}.png" alt="">`;
+// Controller glyphs (controls/Glyph.qml): a disc with a letter, shoulder buttons as a key, Options as three lines.
+const glyph = (k) => k === '☰'
+  ? '<span class="glyph options"><i></i><i></i><i></i></span>'
+  : `<span class="glyph${k.length > 1 ? ' shoulder' : ''}">${k}</span>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------------------------------------------------------------------------------------------
@@ -93,6 +38,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const CHOICES = {
   resHome: { title: 'Resolution', note: 'The picture you get also depends on your connection. Changing the resolution resets the bitrate to automatic.',
     options: [['1080p', 'Sharpest. Needs a strong 5 GHz link.'], ['720p', 'Steadier on a weaker connection.'], ['540p', ''], ['360p', '']] },
+  consoleType: { title: 'Console', note: 'PS5 and PS4 keep separate streaming settings.', options: [['PS5', ''], ['PS4', '']] },
+  fit: { title: 'Screen fit', options: [['Fit', 'The whole picture, black bars if needed.'], ['Stretch', 'Fills the screen, changes the shape.'], ['Zoom', 'Fills the screen, crops the edges.']] },
   fpsHome: { title: 'Frame rate', options: [['60 fps', 'Smoothest motion.'], ['30 fps', 'Uses about half the data.']] },
   codecHome: { title: 'Video codec', note: 'HDR needs H.265 HDR and the Vulkan renderer.',
     options: [['H.265 HDR', 'Best quality, HDR on the Deck OLED.'], ['H.265', 'Same quality, no HDR.'], ['H.264', 'Works with every console.']] },
@@ -106,9 +53,9 @@ const CHOICES = {
   disconnectAction: { title: 'When you disconnect', options: [['Leave the console on', ''], ['Put the console in rest mode', ''], ['Ask every time', 'Default.']] },
 };
 const V = {
-  resHome: '1080p', fpsHome: '60 fps', codecHome: 'H.265 HDR', resRemote: '720p', fpsRemote: '60 fps', bitrate: 20,
+  consoleType: 'PS5', fit: 'Fit', resHome: '1080p', fpsHome: '60 fps', codecHome: 'H.265 HDR', resRemote: '720p', fpsRemote: '60 fps', bitrate: 20,
   quality: 'High quality', peak: '750 nits', disconnectAction: 'Ask every time', updateCheck: true, haptics: true,
-  streamer: false, mic: true, volume: 78, overlay: false, combo: true,
+  streamer: false, mic: true, volume: 78, overlay: true, combo: true, keyboardPad: false,
 };
 const sec = (label) => ({ kind: 'section', label });
 const choice = (key, detail = '') => ({ kind: 'choice', key, title: CHOICES[key].title, detail });
@@ -120,7 +67,7 @@ const CATEGORIES = [
   { id: 'general', label: 'General', icon: 'gear', rows: () => [
     sec('Updates'),
     toggle('updateCheck', 'Check for updates', 'When Dekkimon starts, look for a new version and offer to install it.'),
-    action('checkNow', 'Check for updates now', 'You have version 0.2.1.', () => openModal('update')),
+    action('checkNow', 'Check for updates now', 'You have version 0.3.0.', () => openModal('update')),
     sec('When you stop playing'),
     choice('disconnectAction', 'What happens to the console.'),
     sec('Steam Deck'),
@@ -133,7 +80,8 @@ const CATEGORIES = [
     choice('peak', 'HDR'),
     toggle('overlay', 'Performance overlay', 'Bitrate, frame time and packet loss over the stream.'),
   ] },
-  { id: 'streaming', label: 'Streaming', icon: 'chart', rows: () => [
+  { id: 'streaming', label: 'Streaming', icon: 'quality', rows: () => [
+    { ...choice('consoleType', 'Settings below are for this console type.'), icon: 'console' },
     sec('At home (same network)'),
     choice('resHome', 'Changing it resets the bitrate to automatic.'),
     choice('fpsHome'),
@@ -154,6 +102,9 @@ const CATEGORIES = [
     action('c2', 'Bedroom PS4', 'In rest mode.', () => toast('Bedroom PS4'), 'console'),
     action('reg', 'Register a console', 'With the console’s Remote Play code.', () => toast('Registration'), 'plus'),
   ] },
+  { id: 'keyboard', label: 'Keyboard', icon: 'options', rows: () => [
+    toggle('keyboardPad', 'Keyboard and mouse as a controller', 'Play with a keyboard and mouse plugged in to the Deck.'),
+  ] },
   { id: 'controllers', label: 'Controllers', icon: 'controller', rows: () => [
     toggle('combo', 'Stream menu button combo', 'Open the quick menu with L1 + R1 + L3 + R3.'),
     action('layout', 'Button layout', 'Default.', () => toast('Button layout'), 'controller'),
@@ -161,9 +112,9 @@ const CATEGORIES = [
   { id: 'remote', label: 'Remote access', icon: 'globe', rows: () => [
     action('psn', 'PlayStation Network', 'Signed in. Play away from home.', () => toast('Signed in'), 'user'),
   ] },
-  { id: 'data', label: 'Profiles & data', icon: 'box', rows: () => [
+  { id: 'data', label: 'Profiles & data', icon: 'stats', rows: () => [
     action('profiles', 'Profiles', 'Switch between saved setting profiles.', () => toast('Profiles'), 'user'),
-    action('about', 'About Dekkimon', 'Version 0.2.1 · based on chiaki-ng', () => toast('Dekkimon 0.2.1'), 'info'),
+    action('about', 'About Dekkimon', 'Version 0.3.0 · based on chiaki-ng', () => toast('Dekkimon 0.3.0'), 'info'),
   ] },
 ];
 
@@ -188,7 +139,7 @@ function rowHTML(r, idPrefix = 'row') {
   const id = `${idPrefix}:${r.key || r.id}`;
   const text = `<div class="text"><div class="title">${esc(r.title)}</div>${r.detail ? `<div class="detail">${esc(r.detail)}</div>` : ''}</div>`;
   if (r.kind === 'choice')
-    return `<div class="row" data-id="${id}" data-act="choice" data-key="${r.key}">${text}<div class="value">${esc(V[r.key])}${icon('chevron')}</div></div>`;
+    return `<div class="row" data-id="${id}" data-act="choice" data-key="${r.key}">${r.icon ? icon(r.icon) : ''}${text}<div class="value">${esc(V[r.key])}${icon('chevron')}</div></div>`;
   if (r.kind === 'toggle')
     return `<div class="row" data-id="${id}" data-act="toggle" data-key="${r.key}">${text}<div class="switch ${V[r.key] ? 'on' : ''}"></div></div>`;
   if (r.kind === 'slider') {
@@ -211,33 +162,31 @@ function choiceListHTML(key, prefix) {
 
 function homeHTML() {
   const tabs = [['tab:play', 'controller'], ['tab:consoles', 'console'], ['tab:settings', 'gear']]
-    .map(([id, ic], i) => `<div class="tab ${S.tab === i ? 'active' : ''}" data-id="${id}" data-act="tab" data-tab="${i}">${icon(ic)}</div>`).join('');
+    .map(([id, ic], i) => `<div class="tab ${S.tab === i ? 'active' : ''}" data-id="${id}" data-act="tab" data-tab="${i}">${icon(ic === 'console' && S.tab === i ? 'console-filled' : ic)}</div>`).join('');
   const top = `<div class="topbar">
       <div class="tabs glass">${tabs}</div>
-      <div class="status"><div class="chip glass">${icon('wifi')}Excellent</div><span>${clock()}</span></div>
+      <div class="status"><div class="chip glass">${bars()}Excellent</div><span>${clock()}</span></div>
     </div>`;
-  let body;
+  let body, hints;
   if (S.tab === 0) {
-    body = `<div class="home-title"><h2>${S.connecting ? 'Connecting to' : 'Connect to'} “Living room PS5”</h2>
-        <p>${S.connecting ? 'Starting Remote Play…' : 'Available on your network'}</p></div>
-      ${S.connecting ? '' : `<div class="connect-cta"><div class="pill cta glass" data-id="connect" data-act="connect">${glyph('A')}<span>Connect</span></div></div>`}`;
+    body = `<div class="home-title"><small>${S.connecting ? 'Connecting to' : 'Connect to'}</small><h2>Living room PS5</h2>
+        <p>${S.connecting ? 'Starting Remote Play' : 'Available on your network'}</p></div>
+      ${S.connecting ? '' : `<div class="cta-bar glass"><div class="pill cta" data-id="connect" data-act="connect">${glyph('A')}<span>Connect</span></div></div>`}`;
+    hints = `<span class="hint">${glyph('L1')}${glyph('R1')}Switch tabs</span><span class="hint">${glyph('☰')}Quick menu</span>`;
   } else {
-    body = `<div class="home-title"><h2>Consoles</h2><p>Choose where to play. Consoles in rest mode wake up when you connect.</p></div>
+    body = `<div class="home-title wide"><h2>Consoles</h2><p>Choose where to play. Consoles in rest mode wake up when you connect.</p></div>
       <div class="consoles">
-      <div class="console-card glass" data-id="console:ps5" data-act="connect">${consoleArt('#3d8bff')}
+      <div class="console-card glass" data-id="console:ps5" data-act="connect">${consoleArt('tall-disc-on')}
         <div class="info"><h3>Living room PS5</h3><p><span class="dot"></span>Available on your network</p><p class="sub">Playing Lantern Valley</p>
         <div class="card-button">${glyph('A')}Connect</div></div></div>
-      <div class="console-card glass" data-id="console:ps4" data-act="toast" data-msg="Waking Bedroom PS5…">${consoleArt('#f3a33a')}
+      <div class="console-card glass" data-id="console:ps4" data-act="toast" data-msg="Waking Bedroom PS5…">${consoleArt('tall-disc-rest')}
         <div class="info"><h3>Bedroom PS5</h3><p><span class="dot sleep"></span>Rest mode</p>
         <div class="card-button">${glyph('A')}Wake and connect</div></div></div>
-      <div class="console-card add" data-id="console:add" data-act="toast" data-msg="Register a console"><div class="plus">${icon('plus')}</div><h3>Add console</h3><p>Sign in to PlayStation Network, find consoles nearby, or enter an address.</p></div>
+      <div class="console-card add" data-id="console:add" data-act="toast" data-msg="Register a console"><img class="add-art" src="../../gui/res/art/add-console.png" alt=""><h3>Add console</h3><p>Sign in to PlayStation Network, find consoles nearby, or enter an address.</p></div>
     </div>`;
+    hints = `<span class="hint">${glyph('A')}<b>Connect</b></span><span class="hint">${glyph('X')}Options</span><span class="hint">${glyph('Y')}Add / manage</span><span class="hint">${glyph('B')}Back</span>`;
   }
-  const hints = `<div class="hints glass">
-      ${S.tab === 1 ? `<span class="hint">${glyph('A')}<b>Connect</b></span>` : ''}
-      <span class="hint">${glyph('L1')}${glyph('R1')}Switch tabs</span>
-      <span class="hint">${glyph('☰')}Quick menu</span></div>`;
-  return top + body + hints;
+  return top + body + `<div class="hints glass">${hints}</div>`;
 }
 
 function settingsHTML(enter) {
@@ -261,7 +210,7 @@ function settingsHTML(enter) {
 
 function quickHTML(enter) {
   const sub = S.quickSub[S.quickSub.length - 1];
-  const head = `<div class="quick-status"><span>${clock()}</span><span class="icons">${icon('wifi')}${icon('battery')}</span></div>`;
+  const head = `<div class="quick-status"><span>${clock()}</span><span class="link">Excellent ${bars()}</span></div>`;
   let body;
   if (!sub) {
     const stream = S.screen === 'stream';
@@ -273,10 +222,11 @@ function quickHTML(enter) {
     const conn = `<div class="row" data-id="q:conn" data-act="quickSub" data-sub="connection">${icon('wifi')}<div class="text"><div class="title">Excellent · up to 30 Mbps</div><div class="detail">${stream ? 'Stream 38.6 Mbps · 0.2% loss' : '5 GHz · channel 36 · 80 MHz'}</div></div><div class="value">${icon('chevron')}</div></div>`;
     const vol = `<div class="row" data-id="q:volume" data-act="slider" data-key="volume" data-min="0" data-max="100" data-step="2">${icon('volume')}<div class="slider"><div class="fill" style="width:${V.volume}%"></div><div class="knob" style="left:${V.volume}%"></div></div></div>`;
     const mic = `<div class="row" data-id="q:mic" data-act="toggle" data-key="mic">${icon('mic')}<div class="text"><div class="title">Microphone</div></div><div class="switch ${V.mic ? 'on' : ''}"></div></div>`;
-    const pic = `<div class="row" data-id="q:picture" data-act="quickSub" data-sub="picture">${icon('picture')}<div class="text"><div class="title">Picture &amp; HDR</div></div><div class="value">${esc(V.quality)}${icon('chevron')}</div></div>`;
+    const pic = `<div class="row" data-id="q:picture" data-act="quickSub" data-sub="picture">${icon('picture')}<div class="text"><div class="title">Picture &amp; HDR</div></div><div class="value">${esc(V.fit)}${icon('chevron')}</div></div>`;
+    const overlay = `<div class="row" data-id="q:overlay" data-act="toggle" data-key="overlay">${icon('stats')}<div class="text"><div class="title">Performance overlay</div></div><div class="switch ${V.overlay ? 'on' : ''}"></div></div>`;
     const set = `<div class="row" data-id="q:settings" data-act="openSettings">${icon('gear')}<div class="text"><div class="title">Settings</div></div><div class="value">${icon('chevron')}</div></div>`;
     const close = `<div class="row" data-id="q:quit" data-act="toast" data-msg="Dekkimon would close here">${icon('power')}<div class="text"><div class="title">Close Dekkimon</div></div></div>`;
-    body = `<div class="tiles">${tiles}</div>${conn}${stream ? vol + mic + pic + set : set + close}`;
+    body = `<div class="tiles">${tiles}</div>${conn}${stream ? vol + mic + pic + overlay : set + close}`;
   } else {
     let title, inner;
     if (sub === 'connection') {
@@ -287,7 +237,7 @@ function quickHTML(enter) {
         <p class="note">Ready for 1080p60 at up to 30 Mbps, sharp even in fast motion. Keep the stream under about a fifth of the link speed.</p>`;
     } else if (sub === 'picture') {
       title = 'Picture & HDR';
-      inner = [choice('quality'), choice('peak', 'HDR'), { ...choice('resHome'), detail: 'Applies when you reconnect.' }, toggle('overlay', 'Performance overlay')]
+      inner = [choice('fit'), choice('quality'), choice('peak', 'HDR'), { ...choice('resHome'), detail: 'Applies when you reconnect.' }, toggle('overlay', 'Performance overlay')]
         .map(r => rowHTML(r, 'qp')).join('');
     } else {
       const key = sub.slice(7);
@@ -313,20 +263,20 @@ function modalHTML(enter) {
   } else if (m === 'update') {
     const u = S.update;
     if (u.state === 'available') {
-      inner = `<h2>Dekkimon 0.3.0 is available</h2><p>You have 0.2.1. It downloads and installs here, without leaving Gaming Mode.</p>
-        <div class="notes"><b>What’s new</b><br>• A new look: glass panels, menus and dialogs, made for the controller.<br>• Smoother picture on the Steam Deck OLED.<br>• Fixes for Wi-Fi stalls when the signal is weak.</div>
+      inner = `<h2>Dekkimon 0.3.1 is available</h2><p>You have 0.3.0. It downloads and installs here, without leaving Gaming Mode.</p>
+        <div class="notes"><b>What’s new</b><br>• (Sample release notes.)<br>• Fixes and smaller improvements.</div>
         <div class="actions row-actions">
           <div class="pill" data-id="m:update" data-act="startUpdate">${icon('download')}Update</div>
           <div class="pill" data-id="m:later" data-act="back">Later</div>
           <div class="pill" data-id="m:skip" data-act="back">Skip this version</div></div>`;
     } else if (u.state === 'downloading') {
-      inner = `<h2>Downloading Dekkimon 0.3.0</h2><p>${Math.round(u.progress * 100)}%</p>
+      inner = `<h2>Downloading Dekkimon 0.3.1</h2><p>${Math.round(u.progress * 100)}%</p>
         <div class="progress"><div style="width:${u.progress * 100}%"></div></div>
         <div class="actions row-actions"><div class="pill" data-id="m:cancel" data-act="cancelUpdate">Cancel</div></div>`;
     } else if (u.state === 'installing') {
-      inner = `<h2>Installing Dekkimon 0.3.0</h2><p>Almost done…</p><div class="spinner"></div>`;
+      inner = `<h2>Installing Dekkimon 0.3.1</h2><p>Almost done…</p><div class="spinner"></div>`;
     } else {
-      inner = `<h2>Dekkimon 0.3.0 is installed</h2><p>Restart Dekkimon to use the new version. Your consoles and settings stay as they are.</p>
+      inner = `<h2>Dekkimon 0.3.1 is installed</h2><p>Restart Dekkimon to use the new version. Your consoles and settings stay as they are.</p>
         <div class="actions row-actions"><div class="pill" data-id="m:restart" data-act="restart">Restart now</div>
         <div class="pill" data-id="m:later2" data-act="back">Later</div></div>`;
     }
@@ -524,7 +474,7 @@ function activate(el) {
       }, 90);
       break;
     case 'cancelUpdate': clearInterval(updateTimer); S.update = { state: 'available', progress: 0 }; S.focus = 'm:update'; render(); break;
-    case 'restart': closeModal(); toast('Dekkimon restarted on 0.3.0'); break;
+    case 'restart': closeModal(); toast('Dekkimon restarted on 0.3.1'); break;
   }
 }
 function firstRowId() { const el = $('.content [data-id]:not(.back)', layers.screen); return el ? el.dataset.id : S.focus; }
@@ -590,9 +540,15 @@ function handle(cmd) {
   else if (cmd === 'b') back();
   else if (cmd === 'menu') openQuick();
   else if (cmd === 'l1' || cmd === 'r1') {
-    if (S.screen !== 'home' || S.settings || S.quick || S.modal) return;
-    const t = Math.max(0, Math.min(2, S.tab + (cmd === 'r1' ? 1 : -1)));
-    if (t === 2) openSettings(); else { S.tab = t; S.focus = t ? 'console:ps5' : 'connect'; render(); }
+    // Remote Play, Consoles, Settings; also from inside Settings (not while a slider is focused,
+    // where L1 / R1 fine-tune the value in the app).
+    if (S.screen !== 'home' || S.quick || S.modal || (S.settings && current()?.dataset.act === 'slider')) return;
+    const from = S.settings ? 2 : S.tab;
+    const t = Math.max(0, Math.min(2, from + (cmd === 'r1' ? 1 : -1)));
+    if (t === from) return;
+    if (t === 2) { openSettings(); return; }
+    S.settings = false; S.sub = null; S.focusStack = [];
+    S.tab = t; S.focus = t ? 'console:ps5' : 'connect'; render();
   }
 }
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right',
@@ -651,11 +607,6 @@ function jump(where) {
   }
   render();
 }
-document.querySelectorAll('[data-iconset]').forEach(b => b.addEventListener('click', () => {
-  iconSet = b.dataset.iconset;
-  document.querySelectorAll('[data-iconset]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  render();
-}));
 $('#blurToggle').addEventListener('change', e => stage.classList.toggle('no-blur', !e.target.checked));
 
 // Scale the 1280x800 stage to the Deck's screen.
