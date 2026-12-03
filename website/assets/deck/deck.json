@@ -1,0 +1,625 @@
+{
+ "units": "mm",
+ "quantization": 0.01,
+ "source": "Valve Steam Deck CAD (steamdeck_step_20220202), CC BY-NC-SA 4.0",
+ "parts": {
+  "dpad": {
+   "vertices": 2857,
+   "triangles": 4052,
+   "pieces": [
+    {
+     "vertices": 2857,
+     "triangles": 4052,
+     "position": 0,
+     "normal": 17144,
+     "occlusion": 34288,
+     "index": 37148
+    }
+   ],
+   "min": [
+    -142.76,
+    28.54,
+    -4
+   ],
+   "max": [
+    -120.65,
+    50.64,
+    2.65
+   ],
+   "kind": "dpad",
+   "center": [
+    -131.7,
+    39.6,
+    2.65
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "quick": {
+   "vertices": 982,
+   "triangles": 1564,
+   "pieces": [
+    {
+     "vertices": 982,
+     "triangles": 1564,
+     "position": 61460,
+     "normal": 67352,
+     "occlusion": 73244,
+     "index": 74228
+    }
+   ],
+   "min": [
+    89.53,
+    -27.34,
+    -1
+   ],
+   "max": [
+    105.78,
+    -20.84,
+    0.4
+   ],
+   "kind": "button",
+   "center": [
+    97.7,
+    -24.1,
+    0.4
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "steam": {
+   "vertices": 1006,
+   "triangles": 1612,
+   "pieces": [
+    {
+     "vertices": 1006,
+     "triangles": 1612,
+     "position": 83612,
+     "normal": 89648,
+     "occlusion": 95684,
+     "index": 96692
+    }
+   ],
+   "min": [
+    -105.79,
+    -27.35,
+    -1
+   ],
+   "max": [
+    -89.52,
+    -20.83,
+    0.4
+   ],
+   "kind": "button",
+   "center": [
+    -97.7,
+    -24.1,
+    0.4
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "body": {
+   "vertices": 81108,
+   "triangles": 126946,
+   "pieces": [
+    {
+     "vertices": 63639,
+     "triangles": 100199,
+     "position": 106364,
+     "normal": 488200,
+     "occlusion": 870036,
+     "index": 933676
+    },
+    {
+     "vertices": 17469,
+     "triangles": 26747,
+     "position": 1534872,
+     "normal": 1639688,
+     "occlusion": 1744504,
+     "index": 1761976
+    }
+   ],
+   "min": [
+    -149.15,
+    -58.49,
+    -37.01
+   ],
+   "max": [
+    149.15,
+    59.62,
+    3.39
+   ]
+  },
+  "padR": {
+   "vertices": 1080,
+   "triangles": 1622,
+   "pieces": [
+    {
+     "vertices": 1080,
+     "triangles": 1622,
+     "position": 1922460,
+     "normal": 1928940,
+     "occlusion": 1935420,
+     "index": 1936500
+    }
+   ],
+   "min": [
+    89.88,
+    -14.56,
+    -1
+   ],
+   "max": [
+    121.68,
+    17.24,
+    0.8
+   ],
+   "kind": "pad",
+   "center": [
+    105.75,
+    1.35,
+    0.8
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "padL": {
+   "vertices": 1080,
+   "triangles": 1622,
+   "pieces": [
+    {
+     "vertices": 1080,
+     "triangles": 1622,
+     "position": 1946232,
+     "normal": 1952712,
+     "occlusion": 1959192,
+     "index": 1960272
+    }
+   ],
+   "min": [
+    -121.68,
+    -14.56,
+    -1
+   ],
+   "max": [
+    -89.88,
+    17.24,
+    0.8
+   ],
+   "kind": "pad",
+   "center": [
+    -105.75,
+    1.35,
+    0.8
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "padRimR": {
+   "vertices": 240,
+   "triangles": 224,
+   "pieces": [
+    {
+     "vertices": 240,
+     "triangles": 224,
+     "position": 1970004,
+     "normal": 1971444,
+     "occlusion": 1972884,
+     "index": 1973124
+    }
+   ],
+   "min": [
+    89.23,
+    -15.21,
+    -1
+   ],
+   "max": [
+    122.33,
+    17.89,
+    0
+   ]
+  },
+  "padRimL": {
+   "vertices": 240,
+   "triangles": 224,
+   "pieces": [
+    {
+     "vertices": 240,
+     "triangles": 224,
+     "position": 1974468,
+     "normal": 1975908,
+     "occlusion": 1977348,
+     "index": 1977588
+    }
+   ],
+   "min": [
+    -122.33,
+    -15.21,
+    -1
+   ],
+   "max": [
+    -89.23,
+    17.89,
+    0
+   ]
+  },
+  "menu": {
+   "vertices": 882,
+   "triangles": 1308,
+   "pieces": [
+    {
+     "vertices": 882,
+     "triangles": 1308,
+     "position": 1978932,
+     "normal": 1984224,
+     "occlusion": 1989516,
+     "index": 1990400
+    }
+   ],
+   "min": [
+    110.66,
+    50.04,
+    -3
+   ],
+   "max": [
+    119.59,
+    53.66,
+    1.25
+   ],
+   "kind": "button",
+   "center": [
+    115.1,
+    51.8,
+    1.25
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "view": {
+   "vertices": 882,
+   "triangles": 1308,
+   "pieces": [
+    {
+     "vertices": 882,
+     "triangles": 1308,
+     "position": 1998248,
+     "normal": 2003540,
+     "occlusion": 2008832,
+     "index": 2009716
+    }
+   ],
+   "min": [
+    -119.59,
+    50.04,
+    -3
+   ],
+   "max": [
+    -110.66,
+    53.66,
+    1.25
+   ],
+   "kind": "button",
+   "center": [
+    -115.1,
+    51.8,
+    1.25
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "A": {
+   "vertices": 785,
+   "triangles": 1269,
+   "pieces": [
+    {
+     "vertices": 785,
+     "triangles": 1269,
+     "position": 2017564,
+     "normal": 2022276,
+     "occlusion": 2026988,
+     "index": 2027776
+    }
+   ],
+   "min": [
+    127.3,
+    26.44,
+    -3
+   ],
+   "max": [
+    136.11,
+    35.24,
+    2.5
+   ],
+   "kind": "button",
+   "center": [
+    131.7,
+    30.8,
+    2.5
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "B": {
+   "vertices": 202,
+   "triangles": 343,
+   "pieces": [
+    {
+     "vertices": 202,
+     "triangles": 343,
+     "position": 2035392,
+     "normal": 2036604,
+     "occlusion": 2037816,
+     "index": 2038020
+    }
+   ],
+   "min": [
+    136.73,
+    35.82,
+    -0.65
+   ],
+   "max": [
+    144.63,
+    43.33,
+    1.94
+   ],
+   "kind": "button",
+   "center": [
+    140.8,
+    39.6,
+    1.94
+   ],
+   "axis": [
+    0.273,
+    -0.017,
+    0.962
+   ]
+  },
+  "Y": {
+   "vertices": 717,
+   "triangles": 1131,
+   "pieces": [
+    {
+     "vertices": 717,
+     "triangles": 1131,
+     "position": 2040080,
+     "normal": 2044384,
+     "occlusion": 2048688,
+     "index": 2049408
+    }
+   ],
+   "min": [
+    127.3,
+    43.94,
+    -3
+   ],
+   "max": [
+    136.11,
+    52.74,
+    2.5
+   ],
+   "kind": "button",
+   "center": [
+    131.7,
+    48.3,
+    2.5
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "X": {
+   "vertices": 785,
+   "triangles": 1269,
+   "pieces": [
+    {
+     "vertices": 785,
+     "triangles": 1269,
+     "position": 2056196,
+     "normal": 2060908,
+     "occlusion": 2065620,
+     "index": 2066408
+    }
+   ],
+   "min": [
+    118.55,
+    35.19,
+    -3
+   ],
+   "max": [
+    127.36,
+    43.99,
+    2.5
+   ],
+   "kind": "button",
+   "center": [
+    123,
+    39.6,
+    2.5
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "stickR": {
+   "vertices": 2907,
+   "triangles": 4558,
+   "pieces": [
+    {
+     "vertices": 2907,
+     "triangles": 4558,
+     "position": 2074024,
+     "normal": 2091468,
+     "occlusion": 2108912,
+     "index": 2111820
+    }
+   ],
+   "min": [
+    94.78,
+    26.45,
+    5.25
+   ],
+   "max": [
+    110.86,
+    42.55,
+    12.16
+   ],
+   "kind": "stick",
+   "center": [
+    102.8,
+    34.5,
+    12.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "pivot": [
+    102.83,
+    34.5,
+    -6.15
+   ]
+  },
+  "stickBaseR": {
+   "vertices": 1875,
+   "triangles": 3017,
+   "pieces": [
+    {
+     "vertices": 1875,
+     "triangles": 3017,
+     "position": 2139168,
+     "normal": 2150420,
+     "occlusion": 2161672,
+     "index": 2163548
+    }
+   ],
+   "min": [
+    91.74,
+    23.41,
+    3.39
+   ],
+   "max": [
+    113.92,
+    45.59,
+    6.17
+   ]
+  },
+  "stickL": {
+   "vertices": 2787,
+   "triangles": 4317,
+   "pieces": [
+    {
+     "vertices": 2787,
+     "triangles": 4317,
+     "position": 2181652,
+     "normal": 2198376,
+     "occlusion": 2215100,
+     "index": 2217888
+    }
+   ],
+   "min": [
+    -110.88,
+    26.45,
+    5.25
+   ],
+   "max": [
+    -94.78,
+    42.55,
+    12.16
+   ],
+   "kind": "stick",
+   "center": [
+    -102.8,
+    34.5,
+    12.16
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "pivot": [
+    -102.83,
+    34.5,
+    -6.15
+   ]
+  },
+  "stickBaseL": {
+   "vertices": 1881,
+   "triangles": 3020,
+   "pieces": [
+    {
+     "vertices": 1881,
+     "triangles": 3020,
+     "position": 2243792,
+     "normal": 2255080,
+     "occlusion": 2266368,
+     "index": 2268252
+    }
+   ],
+   "min": [
+    -113.92,
+    23.41,
+    3.39
+   ],
+   "max": [
+    -91.74,
+    45.59,
+    6.17
+   ]
+  },
+  "glass": {
+   "vertices": 56,
+   "triangles": 54,
+   "pieces": [
+    {
+     "vertices": 56,
+     "triangles": 54,
+     "position": 2286372,
+     "normal": 2286708,
+     "occlusion": 2287044,
+     "index": 2287100
+    }
+   ],
+   "min": [
+    -86.83,
+    -53.33,
+    0
+   ],
+   "max": [
+    86.83,
+    53.33,
+    0
+   ]
+  }
+ },
+ "bytes": 2287424
+}

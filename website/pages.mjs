@@ -124,7 +124,7 @@ function quickMenu() {
 
 const tourScreens = [
   { id: 'consoles', tab: 'Consoles', alt: 'The Dekkimon console library', title: 'Pair once. Play at home or away.', text: 'Every PS5 and PS4 you pair gets its own card, with a blue light when it’s on and amber in rest mode. Connect wakes a sleeping console, and Add console signs you in with a QR code on your phone.', link: ['guides/first-connection/', 'Connect your console'] },
-  { id: 'pair-console', tab: 'Pairing', alt: 'The Pair your PlayStation screen', title: 'Pairing that fits the controller.', text: 'Enter the console address and the 8-digit code shown on your PlayStation, all with the Deck’s buttons and on-screen keyboard.', link: ['guides/first-connection/', 'Pair your PlayStation'] },
+  { id: 'psn-phone-qr', tab: 'Pairing', alt: 'The Sign in to PlayStation Network screen, with a QR code for your phone', title: 'Sign in with your phone.', text: 'Scan the QR code and sign in to PlayStation Network on your phone, so you never type your password with the Deck’s buttons. Your phone and Steam Deck just need to be on the same Wi-Fi.', link: ['guides/first-connection/', 'Pair your PlayStation'] },
   { id: 'stream-menu', tab: 'Quick menu', alt: 'The in-stream quick menu over the blurred game', title: 'Adjust your stream while you play.', text: 'Press R4 to check Wi-Fi or adjust your picture, volume and microphone. The menu sits on a blurred copy of your game. L4 opens the PS menu, and a left trackpad click acts as the touchpad.', link: ['guides/controls/', 'See the controls'] },
   { id: 'connection-page', tab: 'Connection', alt: 'The connection details page', title: 'Know what your Wi-Fi can do.', text: 'See signal, link speed and live bitrate side by side, with the speed each quality level needs.', link: ['guides/network-optimization/', 'Optimize your network'] },
   { id: 'stream-picture-hdr', tab: 'Picture & HDR', alt: 'The Picture and HDR menu', title: 'Make the picture yours.', text: 'Switch screen fit, rendering quality and HDR without leaving your game.', link: ['guides/settings/', 'Explore the settings'] },
@@ -143,15 +143,11 @@ export function home() {
   <section class="hero" aria-labelledby="hero-title" data-portal>
     <div class="hero-light" aria-hidden="true"></div>
     <div class="wrap hero-head">
-      <h1 id="hero-title">Your PlayStation. <span class="h1-dim">Now on Deck.</span></h1>
+      <h1 id="hero-title">Your PlayStation. <span class="h1-accent">Now on Deck.</span></h1>
       <p>Stream your PS5 or PS4 to Steam Deck, at home or away.</p>
-      <div class="actions">
-        ${button('install/', 'Install on Steam Deck', 'download', 'button-primary')}
-        ${button('#tour', 'How it works', 'arrow')}
-      </div>
     </div>
     <div class="deck-scene">
-      <div class="deck-stage" id="portal-preview" role="group" aria-label="Interactive Steam Deck display">
+      <div class="deck-stage" id="portal-preview" role="group" tabindex="0" aria-label="Interactive Steam Deck demo" aria-describedby="deck-keys">
         ${image('assets/deck-frame.webp', 'Front view of a Steam Deck', 1600, 760, 'class="deck-frame" fetchpriority="high"')}
         <div class="portal-frame" aria-hidden="true">
           <div class="portal-stage">
@@ -160,24 +156,25 @@ export function home() {
             <canvas class="portal-canvas" hidden></canvas>
             ${portalChrome()}
             <div class="stream-toast screen-glass">Connected · 1080p · 60 fps</div>
-            <span class="stream-hint screen-glass">${glyph('R4')}Quick menu</span>
+            <div class="screen-say screen-glass"></div>
+            <span class="stream-hint screen-glass" data-quick-menu>${glyph('R4')}Quick menu</span>
             ${quickMenu()}
           </div>
         </div>
       </div>
-      <div class="demo-dock">
-        <p class="dock-status"><span role="status">Try it: connect to the demo PS5</span></p>
-        <ol class="demo-steps" aria-label="Demo progress">
-          <li data-step="connect"><span class="sr-only">Connect</span></li>
-          <li data-step="play"><span class="sr-only">Play</span></li>
-          <li data-step="menu"><span class="sr-only">Quick menu</span></li>
-        </ol>
-        <div class="dock-actions">
-          <button class="button button-primary connect-button" type="button" aria-controls="portal-preview" hidden>${icon('play')}<span>Connect</span></button>
-          <button class="button button-primary menu-button" type="button" aria-controls="portal-preview" hidden><span class="key-badge">R4</span><span>Open quick menu</span></button>
-          <button class="dock-icon disconnect-button" type="button" aria-controls="portal-preview" aria-label="Disconnect" title="Disconnect" hidden>${icon('power')}</button>
-          <button class="dock-icon motion-button" type="button" aria-label="Pause portal animation" hidden>${icon('pause')}${icon('play')}</button>
+      <div class="hero-actions">
+        <div class="actions">
+          ${button('install/', 'Install on Steam Deck', 'download', 'button-primary')}
+          ${button('#tour', 'How it works', 'arrow')}
         </div>
+        <p class="deck-hint">
+          <span class="deck-hint-text" data-step-text="connect">Try it: press <b class="key">A</b> on the Deck to connect</span>
+          <span class="deck-hint-text" data-step-text="play">Streaming the demo. Tap <b class="key key-wide">R4</b> on the screen for the quick menu</span>
+          <span class="deck-hint-text" data-step-text="menu">Quick menu: <b class="key">A</b> selects, <b class="key">B</b> goes back</span>
+          <button class="motion-button" type="button" aria-label="Pause portal animation" hidden>${icon('pause')}${icon('play')}</button>
+        </p>
+        <p class="sr-only" id="deck-keys">Enter or A connects and selects, Escape or B goes back, Q opens the quick menu, arrow keys move.</p>
+        <p class="sr-only" role="status"></p>
       </div>
     </div>
   </section>
@@ -195,7 +192,7 @@ export function home() {
     </div>
     <div class="tour-scene reveal">
       <div class="tour-deck">
-        ${image('assets/deck-frame.webp', '', 1600, 760, 'class="deck-frame" loading="lazy" decoding="async"')}
+        ${image('assets/deck-frame.webp', '', 1600, 760, 'class="deck-frame" srcset="assets/deck-frame.webp 1x, assets/deck-frame@2x.webp 2x" loading="lazy" decoding="async"')}
         <button type="button" class="tour-screen" aria-label="Enlarge the current screen"><span class="screen-box">
           ${tourScreens.map(({ id, alt }, index) => image(`assets/tour/${id}.webp`, alt, 1280, 800, `data-screen="${id}" loading="lazy" decoding="async"${index ? '' : ' class="is-active"'}`)).join('')}
           <span class="zoom-chip">${icon('expand')} Enlarge</span>
@@ -270,7 +267,7 @@ export function install(article, toc) {
       </div>
       <div class="install-deck">
         <div class="tour-deck">
-          ${image('../assets/deck-frame.webp', 'Dekkimon running on a Steam Deck', 1600, 760, 'class="deck-frame" fetchpriority="high"')}
+          ${image('../assets/deck-frame.webp', 'Dekkimon running on a Steam Deck', 1600, 760, 'class="deck-frame" srcset="../assets/deck-frame.webp 1x, ../assets/deck-frame@2x.webp 2x" fetchpriority="high"')}
           <span class="tour-screen"><span class="screen-box">${image('../assets/tour/home.webp', '', 1280, 800, 'class="is-active" fetchpriority="high"')}</span></span>
         </div>
       </div>
@@ -339,6 +336,9 @@ export function credits() {
       <div><dt>QR codes</dt>
         <dd>Phone sign-in uses <a href="https://www.nayuki.io/page/qr-code-generator-library">qrcodegen</a> by Project Nayuki, under the <a href="${repo}/blob/main/third-party/qrcodegen/qrcodegen.hpp">MIT license</a>.</dd>
       </div>
+      <div><dt>Steam Deck model</dt>
+        <dd>The 3D Steam Deck on the home page is adapted from Valve’s <a href="https://gitlab.steamos.cloud/SteamDeck/hardware">Steam Deck CAD files</a>, under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The adapted model is shared under the same license: see <a href="../assets/deck/LICENSE.txt">its license notice</a>.</dd>
+      </div>
       <div><dt>Typography</dt>
         <dd><a href="../assets/fonts/OFL-Sora.txt">Sora</a>, <a href="../assets/fonts/OFL-ZenKakuGothicNew.txt">Zen Kaku Gothic New</a> and <a href="../assets/fonts/OFL-Inter.txt">Inter</a> are self-hosted under the SIL Open Font License 1.1. Icons in the app and its preview are <a href="../assets/fonts/LICENSE-MaterialSymbols.txt">Material Symbols</a> by Google, under the Apache License 2.0.</dd>
       </div>
@@ -370,7 +370,9 @@ export function layout({ root, href, group, name, description, body }) {
   <link rel="icon" href="${root}assets/icon.png" type="image/png">
   <link rel="stylesheet" href="${root}assets/style.css">
   <script type="module" src="${root}assets/site.js"></script>
-  ${href === '' ? `<script type="module" src="${root}assets/portal.js"></script>` : ''}
+  ${href === '' ? `<script type="module" src="${root}assets/portal.js"></script>
+  <script type="module" src="${root}assets/deck3d.js"></script>
+  <link rel="preload" href="${root}assets/deck/deck.bin" as="fetch" crossorigin>` : ''}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

@@ -1,0 +1,15 @@
+Steam Deck 3D model (deck.bin, deck.json, and the render ../deck-frame.webp)
+
+Adapted from the Steam Deck CAD files by Valve Corporation
+(https://gitlab.steamos.cloud/SteamDeck/hardware, steamdeck_step_20220202.stp), released under
+the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Changes: the shell was tessellated, split into its buttons, sticks (cap and stem apart from the
+dome and ring they sit in, with a patch closing the dome under the stem), trackpads and the gaps
+around them, each trackpad narrowed by 0.35 mm a side so the gap reads as on the real Deck, given
+baked ambient occlusion and compressed for the web by ../../tools/deck-model.mjs. The seam between
+the front plate and the grips, which the CAD shell does not model, is drawn by the renderer. This adapted model is
+shared under the same license, CC BY-NC-SA 4.0.
+
+Dekkimon is not affiliated with, endorsed by, or associated with Valve Corporation.

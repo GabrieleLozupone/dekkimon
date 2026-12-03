@@ -43,3 +43,6 @@ site/
 .playwright-mcp/
 /dist/
 /website/node_modules/
+
+# Reference photos of the real Steam Deck (not ours to redistribute)
+docs/img/ref/

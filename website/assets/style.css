@@ -118,7 +118,7 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .hero {
   position: relative;
   isolation: isolate;
-  padding-top: clamp(40px, 5.5vw, 80px);
+  padding-top: clamp(32px, 4vw, 64px);
   overflow-x: clip;
 }
 .hero-light {
@@ -127,33 +127,60 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   z-index: -1;
   pointer-events: none;
   mask-image: linear-gradient(to bottom, #000 55%, transparent 92%);
+  opacity: calc(0.72 + var(--breathe, 0.5) * 0.28); /* breathes with the globe (assets/portal.js) */
 }
 .hero-light::before, .hero-light::after {
   position: absolute;
-  inset: 0;
+  inset: 0 -6%; /* room to drift */
   content: "";
+  translate: calc(var(--drift, 0) * 4%) calc(var(--drift, 0) * 1.5%); /* and drifts slowly */
   transition: opacity 900ms;
 }
+/* A wide light from the upper right washes the backdrop and the Deck's top edge and right side
+   (the glows in src/deck3d.js): blue, brighter as the demo connects, amber once it streams. */
 .hero-light::before {
-  background: radial-gradient(ellipse 42% 38% at 50% 66%, #2f62e0, transparent 70%);
-  opacity: calc(0.34 + var(--energy, 0) * 0.5);
+  background: radial-gradient(ellipse 75% 85% at 88% 4%, #2f62e0, #2f62e055 40%, transparent 75%);
+  opacity: calc(0.55 + var(--energy, 0) * 0.4);
 }
 .hero-light::after {
-  background: radial-gradient(ellipse 42% 38% at 50% 66%, #e0782f, transparent 70%);
+  background: radial-gradient(ellipse 75% 85% at 88% 4%, #e0782f, #e0782f55 40%, transparent 75%);
   opacity: 0;
 }
-.hero[data-connected] .hero-light::before { opacity: 0.14; }
-.hero[data-connected] .hero-light::after { opacity: 0.26; }
-.hero-head { text-align: center; }
+.hero[data-connected] .hero-light::before { opacity: 0.18; }
+.hero[data-connected] .hero-light::after { opacity: 0.4; }
+.hero-head { position: relative; z-index: 1; text-align: center; }
+/* The Deck is the hero: the headline stays one compact line above it. */
 .hero h1 {
-  font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+  font-size: clamp(2.3rem, 3.9vw, 3.6rem);
   font-weight: 640;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.055em;
 }
-.h1-dim { color: #80869a; }
-.hero-head p { margin: 16px auto 0; color: var(--text); font-size: clamp(1rem, 1.3vw, 1.15rem); }
-.hero-head .actions { margin-top: 26px; }
+/* The logo's portal blue (.logo-ring), lit like the ring; once the demo streams it turns amber
+   with the backdrop (.hero-light). The stops are registered colours, so the gradient fades. */
+@property --accent-1 { syntax: "<color>"; inherits: true; initial-value: #c4dbff; }
+@property --accent-2 { syntax: "<color>"; inherits: true; initial-value: #6fa9ff; }
+@property --accent-3 { syntax: "<color>"; inherits: true; initial-value: #3d86ff; }
+@property --accent-glow { syntax: "<color>"; inherits: true; initial-value: #2f6dff59; }
+.h1-accent {
+  --accent-1: #c4dbff;
+  --accent-2: #6fa9ff;
+  --accent-3: #3d86ff;
+  --accent-glow: #2f6dff59;
+  background: linear-gradient(100deg, var(--accent-1) 0%, var(--accent-2) 38%, var(--accent-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px var(--accent-glow));
+  transition: --accent-1 900ms, --accent-2 900ms, --accent-3 900ms, --accent-glow 900ms;
+}
+.hero[data-connected] .h1-accent {
+  --accent-1: #ffe2c7;
+  --accent-2: #f5a463;
+  --accent-3: #e0782f;
+  --accent-glow: #e0782f59;
+}
+.hero-head p { margin: 12px auto 0; color: var(--text); font-size: clamp(1rem, 1.25vw, 1.12rem); }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -186,19 +213,22 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .button-primary:hover { color: #101116; background: #e0e9ff; border-color: #e0e9ff; }
 .button-secondary { color: var(--white); background: #15171cf2; }
 .button-secondary:hover { background: #24262d; }
-.connect-button > svg { fill: currentColor; }
 .header-install { min-height: 36px; margin-left: 5px; padding: 6px 15px; font-size: 0.79rem; box-shadow: none; }
 
 .deck-scene {
   position: relative;
   display: grid;
   justify-items: center;
-  margin-top: clamp(4px, 1.5vw, 20px);
+  /* As large as fits with the Deck, and the buttons under it, above the fold: the Deck spans 89%
+     of the stage's width and ends 80% down it (the stage is 40:19). */
+  --stage-w: min(93vw, 1760px, max(720px, calc((100svh - 380px) * 2.63)));
+  /* The stage's top 7% is faded out and empty, so it tucks under the headline above. */
+  margin-top: clamp(-30px, -1.6vw, -8px);
 }
 .deck-stage {
   position: relative;
   isolation: isolate;
-  width: min(100%, 1440px, max(720px, calc((100svh - 345px) * 2.1053)));
+  width: var(--stage-w);
   aspect-ratio: 40 / 19;
   overflow: clip;
   mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent),
@@ -206,15 +236,25 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   mask-composite: intersect;
 }
 .deck-frame { width: 100%; height: 100%; }
+/* The 3D Deck (src/deck3d.js): a canvas under the screen, which it maps onto the model's display.
+   deck-frame.webp is the same model at rest, so the swap is seamless. */
+.deck-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.deck-stage[data-3d] .deck-frame { visibility: hidden; }
+.deck-stage[data-3d] .portal-frame { left: 0; top: 0; transform-origin: 0 0; backface-visibility: hidden; }
+.deck-stage[data-3d] .portal-frame::after {
+  background: linear-gradient(148deg, transparent calc(var(--sheen, 0%) - 30%), #eef4ff14 calc(var(--sheen, 0%) + 8%), #eef4ff05 calc(var(--sheen, 0%) + 30%), transparent calc(var(--sheen, 0%) + 62%));
+}
+.deck-stage.is-over-control { cursor: pointer; }
 .portal-frame, .tour-screen {
-  /* The Deck's screen, measured on the straight-on photo: about 1.526:1. The app is 16:10, so it
-     is drawn in a centred 16:10 box (.portal-stage, .screen-box) as large as fits, black around it,
-     like design/ui-prototype scales #stage. Nothing inside the box is cropped. */
+  /* The Deck's 16:10 display in deck-frame.webp, the 3D model at rest (src/deck3d.js frames the
+     Deck at 89% of the stage's width, its middle 43.6% from the top, seen from 7.5 degrees above):
+     the 7.4" OLED panel, 159.4 x 99.6 mm. The app is drawn in a centred 16:10 box (.portal-stage,
+     .screen-box) as large as fits, so here it fills the panel. */
   position: absolute;
-  left: 25.8125%;
-  top: 10.3947%;
-  width: 48.75%;
-  height: 67.2368%;
+  left: 25.891%;
+  top: 12.477%;
+  width: 48.213%;
+  height: 62.381%;
   display: grid;
   place-items: center;
   padding: 0;
@@ -249,7 +289,11 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 }
 .portal-still, .portal-stream, .portal-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .portal-still, .portal-stream { object-fit: contain; }
-.portal-stream { opacity: var(--portal-stream, 0); }
+.portal-stream { opacity: var(--portal-stream, 0); transition: clip-path 300ms; }
+/* While the portal opens the game shows only through the globe's hole: kept off the screen's
+   edges, where the 3D-mapped globe canvas is antialiased and would let it bleed through as a thin
+   bright frame. */
+.hero[data-opening]:not([data-connected]) .portal-stream { clip-path: inset(1.5%); }
 .hero[data-opening], .hero[data-connected] { --portal-stream: 1; }
 .hero[data-webgl] .portal-still, .hero[data-connected] .portal-still { visibility: hidden; }
 .hero[data-connected] .portal-canvas,
@@ -364,7 +408,28 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   transition: opacity 400ms, transform 400ms, visibility 0s 400ms;
 }
 .stream-toast { top: calc(28 * var(--u)); left: 50%; padding-inline: calc(22 * var(--u)); transform: translate(-50%, -40%); }
-.stream-hint { left: calc(32 * var(--u)); bottom: calc(28 * var(--u)); padding: 0 calc(20 * var(--u)) 0 calc(10 * var(--u)); transform: translateY(40%); }
+.stream-hint { left: calc(32 * var(--u)); bottom: calc(28 * var(--u)); padding: 0 calc(20 * var(--u)) 0 calc(10 * var(--u)); transform: translateY(40%); cursor: pointer; }
+.hero[data-connected] .portal-stage { cursor: pointer; }
+.qm-tile { cursor: pointer; }
+/* The demo's messages, as the app's own toasts at the top of the screen. */
+.screen-say {
+  position: absolute;
+  top: calc(28 * var(--u));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  max-width: 82%;
+  height: calc(54 * var(--u));
+  padding-inline: calc(24 * var(--u));
+  border-radius: calc(27 * var(--u));
+  font-size: calc(19 * var(--u));
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -40%);
+  transition: opacity 300ms, transform 300ms, visibility 0s 300ms;
+}
+.screen-say.is-shown { z-index: 2; opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 .hero[data-connected]:not([data-menu]) .stream-hint { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .hero[data-connected]:not([data-menu]) .stream-toast { visibility: visible; animation: toast 3.2s 200ms both; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%); } 12%, 78% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
@@ -418,45 +483,49 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .qm-slider { position: relative; flex: 1; height: calc(5 * var(--u)); margin-inline: calc(14 * var(--u)) calc(8 * var(--u)); border-radius: calc(3 * var(--u)); background: #ffffff38; }
 .qm-slider i { position: absolute; inset: 0 22% 0 0; border-radius: inherit; background: #fff; }
 .qm-slider i::after { position: absolute; top: 50%; right: calc(-11 * var(--u)); width: calc(22 * var(--u)); height: calc(22 * var(--u)); margin-top: calc(-11 * var(--u)); border-radius: 50%; background: #fff; content: ""; }
-.demo-dock {
-  position: absolute;
-  left: 50%;
-  bottom: 5%;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 7px 7px 7px 18px;
-  border: 1px solid #ffffff1c;
-  border-radius: 999px;
-  background: #1b1b1de6;
-  backdrop-filter: blur(16px) saturate(140%);
-  box-shadow: 0 22px 50px #000b, inset 0 1px 0 #ffffff12;
-  translate: -50% 0;
+/* The buttons sit on the Deck's reflection, just under it (84% down the stage). */
+.hero-actions {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: calc(var(--stage-w) * -0.076);
   white-space: nowrap;
 }
-.dock-status { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; color: var(--white); font-size: 0.82rem; font-weight: 500; }
-.demo-steps { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.demo-steps li { width: 6px; height: 6px; border-radius: 3px; background: #ffffff2e; transition: width 300ms, background-color 300ms; }
-.hero[data-step="connect"] [data-step="connect"],
-.hero[data-step="play"] [data-step="play"],
-.hero[data-step="menu"] [data-step="menu"] { width: 20px; background: var(--white); }
-.hero:is([data-step="play"], [data-step="menu"]) [data-step="connect"],
-.hero[data-step="menu"] [data-step="play"] { background: #ffffff80; }
-.dock-actions { display: flex; align-items: center; gap: 6px; }
-.dock-actions .button { min-height: 40px; padding: 7px 16px; }
-.key-badge { padding: 1px 6px; border-radius: 6px; background: #101116; color: var(--white); font-size: 0.7rem; font-weight: 700; }
-.dock-icon, .motion-button {
+.hero-actions .actions { margin: 0; }
+.deck-hint { display: flex; align-items: center; gap: 10px; min-height: 28px; margin: 0; color: var(--muted); font-size: 0.8rem; }
+.deck-hint-text { display: none; align-items: center; gap: 0.4em; }
+.hero[data-step="connect"] [data-step-text="connect"],
+.hero[data-step="play"] [data-step-text="play"],
+.hero[data-step="menu"] [data-step-text="menu"] { display: inline-flex; }
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding-inline: 0.3em;
+  border-radius: 999px;
+  background: var(--white);
+  color: #101116;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+.key-wide { border-radius: 0.45em; }
+.motion-button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: #ffffff0a;
-  color: var(--white);
+  color: var(--muted);
 }
-.dock-icon:hover, .motion-button:hover { background: #ffffff1c; }
-.dock-icon svg, .motion-button svg { width: 18px; height: 18px; }
+.motion-button:hover { background: #ffffff1c; color: var(--white); }
+.motion-button svg { width: 13px; height: 13px; }
+.deck-stage:focus { outline: none; }
+.deck-stage:focus-visible .portal-frame { outline: 2px solid #6fa9ff; outline-offset: 4px; }
 .highlights { margin-top: clamp(20px, 3vw, 44px); }
 .highlights ul {
   display: grid;
@@ -763,8 +832,8 @@ code { color: #e3e7ef; font-size: 0.91em; overflow-wrap: anywhere; }
   .hero h1 { font-size: clamp(2.45rem, 11.5vw, 3.4rem); }
   .deck-scene { justify-items: start; margin-top: 18px; }
   .deck-stage { width: 150vw; max-width: none; margin: 0 calc((100% - 150vw) / 2); }
-  .demo-dock { position: static; flex-wrap: wrap; justify-content: center; gap: 10px 14px; width: calc(100% - 32px); margin: -6px auto 0; padding: 12px; border-radius: 22px; translate: none; white-space: normal; }
-  .dock-status { flex: 1 0 100%; justify-content: center; text-align: center; }
+  .hero-actions { width: calc(100% - 32px); margin: -6px auto 0; white-space: normal; }
+  .deck-hint { justify-content: center; text-align: center; }
   .highlights ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .highlights li { padding: 16px 14px; }
   .highlights li:nth-child(3) { border-left: 0; }
@@ -797,7 +866,6 @@ code { color: #e3e7ef; font-size: 0.91em; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
   .button, .site-nav a, .social-icon { transition: background-color 150ms, border-color 150ms, color 150ms, transform 150ms; }
   .button:hover { transform: translateY(-1px); }
-  .dock-actions .button:hover { transform: none; }
   .hero[data-connected]:not([data-menu]) .stream-hint { animation: hint-pulse 2.2s 1.2s infinite; }
   .tour-copy article:not([hidden]) { animation: rise 450ms cubic-bezier(.2, .8, .2, 1); }
   @supports (animation-timeline: view()) {

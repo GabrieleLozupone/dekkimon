@@ -2,6 +2,7 @@ import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
+import { build } from 'esbuild';
 import { credits, demo, faq, guideArticle, guideIndex, guides, home, install, layout } from './pages.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -90,6 +91,16 @@ async function page(href, name, description, body, group = href) {
 
 await mkdir(path.join(out, 'media'), { recursive: true });
 await cp(path.join(here, 'assets'), path.join(out, 'assets'), { recursive: true });
+await build({
+  entryPoints: [path.join(here, 'src', 'deck3d.js')],
+  outfile: path.join(out, 'assets', 'deck3d.js'),
+  bundle: true,
+  format: 'esm',
+  minify: true,
+  target: 'es2022',
+  legalComments: 'eof',
+  logLevel: 'warning',
+});
 const portalIcons = ['portal/console.svg'];
 const portalAssets = path.join(out, 'assets', 'portal');
 await mkdir(portalAssets, { recursive: true });
