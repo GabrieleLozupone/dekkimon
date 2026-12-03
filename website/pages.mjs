@@ -6,6 +6,8 @@ const kofi = 'https://ko-fi.com/gabrielelozupone';
 const icons = {
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
   pause: '<path d="M9 5v14m6-14v14"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6m2.5-8.5a8 8 0 0 1 0 11"/>',
+  muted: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="m16 9.5 5 5m0-5-5 5"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   external: '<path d="M6 18 18 6M8 6h10v10"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 19v2h16v-2"/>',
@@ -172,6 +174,7 @@ export function home() {
           <span class="deck-hint-text" data-step-text="play">Streaming the demo. Tap <b class="key key-wide">R4</b> on the screen for the quick menu</span>
           <span class="deck-hint-text" data-step-text="menu">Quick menu: <b class="key">A</b> selects, <b class="key">B</b> goes back</span>
           <button class="motion-button" type="button" aria-label="Pause portal animation" hidden>${icon('pause')}${icon('play')}</button>
+          <button class="motion-button sound-button" type="button" aria-label="Turn off Deck sounds" aria-pressed="true" hidden>${icon('sound')}${icon('muted')}</button>
         </p>
         <p class="sr-only" id="deck-keys">Enter or A connects and selects, Escape or B goes back, Q opens the quick menu, arrow keys move.</p>
         <p class="sr-only" role="status"></p>

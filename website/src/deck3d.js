@@ -8,6 +8,7 @@ import {
   Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, DirectionalLight, Euler,
   BackSide, DoubleSide, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry,
 } from 'three';
+import { deckSound } from './deck-sound.js';
 
 // The Steam Deck OLED panel: 7.4" at 16:10 (159.4 x 99.6 mm), centred on the glass, so the bezels
 // are thin (7.1 mm at the sides, 3.5 mm above and below) on the CAD shell's 173.6 x 106.6 mm glass.
@@ -555,6 +556,9 @@ export async function mountDeck(stage, { base }) {
   let direction = null; // the d-pad arm under the pointer
   let pressedBy = ''; // pointerType of the press
   let pointerKind = 'mouse';
+  // The demo (assets/portal.js) listens to the Deck through events on the hero.
+  const demo = stage.closest('[data-portal]') ?? stage;
+  const sound = deckSound(new URL('../deck-sounds.wav', base).href, demo.querySelector('.sound-button'));
   const local = new Vector3();
   const plane = new Plane();
   const inverse = new Matrix4();
@@ -621,6 +625,7 @@ export async function mountDeck(stage, { base }) {
         const point = ray.ray.intersectPlane(plane, local);
         let tx = 0;
         let ty = 0;
+        let lean = 0;
         if (point) {
           point.applyMatrix4(inverse);
           const dx = point.x - control.center.x;
@@ -629,6 +634,7 @@ export async function mountDeck(stage, { base }) {
           const d = Math.hypot(dx, dy);
           if (d < reach) {
             const k = Math.min(d / 11, 1) * (1 - Math.max(0, (d - 18) / (reach - 18)));
+            lean = k;
             const tilt = 0.3 * k; // radians, ~17 degrees at most
             tx = d ? (-dy / d) * tilt : 0;
             ty = d ? (dx / d) * tilt : 0;
@@ -636,6 +642,13 @@ export async function mountDeck(stage, { base }) {
         }
         control.tiltX.target = tx;
         control.tiltY.target = ty;
+        // Pushed all the way, the stick knocks against its gate; it has to come back first to knock again.
+        if (lean > 0.97 && !control.atEdge && pointerKind !== 'touch') {
+          control.atEdge = true;
+          sound.knock();
+        } else if (lean < 0.6) {
+          control.atEdge = false;
+        }
       } else if (part.kind === 'dpad' || part.kind === 'pad') {
         let tx = 0;
         let ty = 0;
@@ -686,16 +699,19 @@ export async function mountDeck(stage, { base }) {
   });
   // A press drives the demo (assets/portal.js) through events on the hero. With a mouse or pen
   // the button goes down and acts at once; with a finger it acts on release, unless the touch
-  // became a scroll (pointercancel), and then it gives a short press.
-  const demo = stage.closest('[data-portal]') ?? stage;
+  // became a scroll (pointercancel), and then it gives a short press. Each press sounds as it goes
+  // down and again as it comes up (src/deck-sound.js).
   const send = control => demo.dispatchEvent(new CustomEvent('deck:press', {
     detail: { button: control.name, direction: control.part.kind === 'dpad' ? direction : undefined },
   }));
   function tap(control) {
     clearTimeout(control.release);
+    sound.unlock();
+    if (!control.held) sound.down(control);
     control.held = true;
     control.release = setTimeout(() => {
       control.held = false;
+      sound.up(control);
       aim();
       reset(control);
       request();
@@ -717,6 +733,7 @@ export async function mountDeck(stage, { base }) {
 
   stage.addEventListener('pointerdown', event => {
     pointerKind = event.pointerType;
+    sound.unlock();
     wake();
     dot.classList.add('is-pressing');
     pointer = pointerAt(event);
@@ -725,16 +742,23 @@ export async function mountDeck(stage, { base }) {
     pressedBy = event.pointerType;
     aim();
     request();
-    if (pressed && pressedBy !== 'touch') send(pressed);
+    if (pressed && pressedBy !== 'touch') {
+      sound.down(pressed);
+      send(pressed);
+    }
   });
   const release = event => {
     dot.classList.remove('is-pressing');
     if (!pressed) return;
     const control = pressed;
     pressed = null;
-    if (event.pointerType === 'touch' && event.type === 'pointerup') {
-      send(control);
-      tap(control);
+    if (event.pointerType === 'touch') {
+      if (event.type === 'pointerup') {
+        send(control);
+        tap(control);
+      }
+    } else {
+      sound.up(control);
     }
     // A finger leaves no hover behind.
     if (event.pointerType !== 'mouse') pointer = null;
@@ -742,6 +766,24 @@ export async function mountDeck(stage, { base }) {
     request();
   };
   addEventListener('pointerup', release);
+  // The sounds load once the Deck is in reach, so the first press finds them ready.
+  stage.addEventListener('pointerenter', sound.prefetch);
+  stage.addEventListener('focusin', sound.prefetch);
+  // The touchscreen ticks too: at once for a mouse or pen, on release for a finger (as a press does).
+  // Not where a touch connects: that starts the stream, and the PS5's beep is all it makes.
+  const connects = event => !demo.hasAttribute('data-connected') && event.target.closest('[data-connect-target]');
+  frame?.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' && !connects(event)) sound.touch();
+  });
+  frame?.addEventListener('click', event => {
+    if (event.pointerType === 'touch' && !connects(event)) sound.touch();
+  });
+  // A on the Deck wakes the demo PS5, which beeps as a console does when it powers on: a moment
+  // later, so A's own click has died away.
+  demo.addEventListener('portal:wake', () => {
+    sound.unlock(); // a finger's touch on the screen may be the first gesture
+    sound.beep(0.8);
+  });
   addEventListener('pointercancel', release);
   addEventListener('pointermove', event => { look(event); request(); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { yaw.target = pitch.target = 0; request(); });

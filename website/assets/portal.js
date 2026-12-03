@@ -166,6 +166,8 @@ function glow() {
 
 function startConnection() {
   if (connecting) return;
+  // The 3D Deck (src/deck3d.js) plays the PS5's power-on beep.
+  panel.dispatchEvent(new CustomEvent('portal:wake'));
   if (!draw || paused || reducedMotion.matches) {
     setConnected(true);
     return;
@@ -220,12 +222,11 @@ function leave() {
 panel.addEventListener('deck:press', event => press(event.detail.button, event.detail.direction));
 
 setStep('connect');
-// The screen is the app: its Connect pill and globe connect, the R4 hint and the stream open
-// the quick menu, and the menu's two tiles act as A on them.
+// The screen is the app: its Connect pill and globe connect (a touch, not A: the Deck's A stays up),
+// the R4 hint and the stream open the quick menu, and the menu's two tiles act as A on them.
 display.addEventListener('click', event => {
   const tile = event.target.closest('.qm-tile');
   if (!connected && !connecting && event.target.closest('[data-connect-target]')) {
-    pulse('A');
     startConnection();
   } else if (tile && menuOpen) {
     focusTile(tiles.indexOf(tile));

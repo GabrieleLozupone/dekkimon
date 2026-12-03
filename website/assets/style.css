@@ -585,6 +585,8 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .highlights span { color: var(--muted); font-size: 0.82rem; }
 .motion-button svg:nth-child(2), .motion-button[data-paused] svg:first-child { display: none; }
 .motion-button[data-paused] svg:nth-child(2) { display: block; }
+.sound-button[data-muted] svg:first-child { display: none; }
+.sound-button[data-muted] svg:nth-child(2) { display: block; }
 .section-heading { text-align: center; margin-bottom: clamp(10px, 2vw, 26px); }
 .section-heading .lede { margin-inline: auto; color: var(--muted); }
 .section-heading .eyebrow { margin-bottom: 10px; }
