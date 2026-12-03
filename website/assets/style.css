@@ -79,7 +79,10 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
   background: #101010ed;
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(16px);
+  transition: background-color 350ms, border-color 350ms, backdrop-filter 350ms;
 }
+/* Over the home page's hero the bar is clear until the page scrolls (assets/site.js). */
+.site-header.is-clear { background-color: transparent; border-bottom-color: transparent; backdrop-filter: none; }
 .header-inner { min-height: 66px; display: flex; align-items: center; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--white); font-size: 1.12rem; font-weight: 650; letter-spacing: -0.045em; text-decoration: none; }
 .logo-mark { width: 34px; height: 34px; overflow: visible; }
@@ -118,7 +121,9 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 .hero {
   position: relative;
   isolation: isolate;
-  padding-top: clamp(32px, 4vw, 64px);
+  /* The hero and its light run up under the header (66 px and a hairline). */
+  margin-top: -67px;
+  padding-top: calc(67px + clamp(32px, 4vw, 64px));
   overflow-x: clip;
 }
 .hero-light {
@@ -131,7 +136,7 @@ h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.037em; }
 }
 .hero-light::before, .hero-light::after {
   position: absolute;
-  inset: 0 -6%; /* room to drift */
+  inset: -4% -6% 0; /* room to drift */
   content: "";
   translate: calc(var(--drift, 0) * 4%) calc(var(--drift, 0) * 1.5%); /* and drifts slowly */
   transition: opacity 900ms;

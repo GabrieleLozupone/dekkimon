@@ -9,6 +9,16 @@ document.addEventListener('click', event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
 });
 
+// On the home page the header floats clear over the hero, and turns to glass once the page
+// scrolls or the menu opens.
+if (document.querySelector('.hero')) {
+  const header = document.querySelector('.site-header');
+  const update = () => header.classList.toggle('is-clear', scrollY < 8 && !menu.open);
+  addEventListener('scroll', update, { passive: true });
+  menu.addEventListener('toggle', update);
+  update();
+}
+
 for (const recording of document.querySelectorAll('[data-recording]')) {
   const button = recording.querySelector('button');
   const picture = recording.querySelector('img');
