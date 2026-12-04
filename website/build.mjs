@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { build } from 'esbuild';
-import { credits, demo, faq, guideArticle, guideIndex, guides, home, install, layout } from './pages.mjs';
+import { credits, demo, faq, guideArticle, guideIndex, guides, home, install, layout, siteAddress } from './pages.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(here, '..');
@@ -82,7 +82,10 @@ async function renderDoc(filename, root, startAtSection = false) {
   return { title, html, toc };
 }
 
+const sitemap = [];
+
 async function page(href, name, description, body, group = href) {
+  sitemap.push(href);
   const root = '../'.repeat(href.split('/').length - 1);
   const directory = path.join(out, href);
   await mkdir(directory, { recursive: true });
@@ -118,5 +121,10 @@ for (const { slug: name, summary, name: label } of guides) {
   await page(`guides/${name}/`, doc.title, summary, guideArticle(label, doc.title, doc.html, doc.toc), 'guides/');
 }
 
+await writeFile(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemap.map(href => `  <url><loc>${siteAddress}${href}</loc></url>`).join('\n')}
+</urlset>
+`);
 await Promise.all([...media].map(([name, source]) => copyFile(path.join(repo, source), path.join(out, 'media', name))));
 console.log(`Built Dekkimon website in ${path.relative(repo, out)}`);

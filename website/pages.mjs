@@ -352,12 +352,14 @@ export function credits() {
   </div>`;
 }
 
+export const siteAddress = 'https://gabrielelozupone.github.io/dekkimon/';
+
 export function layout({ root, href, group, name, description, body }) {
   const nav = [['install/', 'Install'], ['guides/', 'Guides'], ['faq/', 'FAQ'], ['credits/', 'Credits']];
   const navLinks = items => items.map(([route, label]) =>
     `<a href="${root}${route}"${href === route ? ' aria-current="page"' : group === route ? ' aria-current="location"' : ''}>${label}</a>`).join('');
   const fullTitle = name ? `${name} · Dekkimon` : 'Dekkimon — PlayStation Remote Play for Steam Deck';
-  const address = 'https://gabrielelozupone.github.io/dekkimon/';
+  const address = siteAddress;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -370,6 +372,7 @@ export function layout({ root, href, group, name, description, body }) {
   <meta property="og:image" content="${address}media/social-preview.png">
   <meta property="og:url" content="${address}${href}">
   <title>${fullTitle}</title>
+  <link rel="canonical" href="${address}${href}">
   <link rel="icon" href="${root}assets/icon.png" type="image/png">
   <link rel="stylesheet" href="${root}assets/style.css">
   <script type="module" src="${root}assets/site.js"></script>
