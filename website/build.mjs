@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { build } from 'esbuild';
-import { credits, demo, faq, guideArticle, guideIndex, guides, home, install, layout, siteAddress } from './pages.mjs';
+import { credits, demo, faq, guideArticle, guideIndex, guides, home, install, layout, siteAddress, appSchema, faqSchema, breadcrumbSchema } from './pages.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const repo = path.resolve(here, '..');
@@ -84,12 +84,12 @@ async function renderDoc(filename, root, startAtSection = false) {
 
 const sitemap = [];
 
-async function page(href, name, description, body, group = href) {
+async function page(href, name, description, body, group = href, { searchTitle, schema } = {}) {
   sitemap.push(href);
   const root = '../'.repeat(href.split('/').length - 1);
   const directory = path.join(out, href);
   await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, 'index.html'), layout({ root, href, group, name, description, body }));
+  await writeFile(path.join(directory, 'index.html'), layout({ root, href, group, name, description, body, searchTitle, schema }));
 }
 
 await mkdir(path.join(out, 'media'), { recursive: true });
@@ -109,16 +109,20 @@ const portalAssets = path.join(out, 'assets', 'portal');
 await mkdir(portalAssets, { recursive: true });
 await Promise.all(portalIcons.map(icon => copyFile(path.join(repo, 'gui', 'res', icon), path.join(portalAssets, path.basename(icon)))));
 
-await page('', '', 'Dekkimon is an open-source PlayStation Remote Play client for Steam Deck. Stream PS5 and PS4 games, at home or away.', home());
+const version = (await readFile(path.join(repo, 'dekkimon.version'), 'utf8')).trim();
+await page('', '', 'Dekkimon is a free, open-source PlayStation Remote Play client for Steam Deck. Stream your PS5 or PS4 games in 1080p at 60 fps with HDR, at home or away.', home(), '', { schema: [appSchema(version)] });
 const installDoc = await renderDoc('install.md', '../', true);
-await page('install/', 'Install', 'Install, update or uninstall Dekkimon on Steam Deck, using the desktop installer or a local release archive.', install(installDoc.html, installDoc.toc));
-await page('guides/', 'Guides', 'Dekkimon guides for pairing, controls, network optimization, settings and troubleshooting.', guideIndex());
-await page('faq/', 'FAQ', 'Answers about Dekkimon, Steam Deck compatibility and PlayStation Remote Play.', faq());
+await page('install/', 'Install', 'Install, update or uninstall Dekkimon on Steam Deck, using the desktop installer or a local release archive.', install(installDoc.html, installDoc.toc), 'install/', { searchTitle: 'Install on Steam Deck', schema: [breadcrumbSchema([['Dekkimon', ''], ['Install', 'install/']])] });
+await page('guides/', 'Guides', 'Dekkimon guides for pairing, controls, network optimization, settings and troubleshooting.', guideIndex(), 'guides/', { searchTitle: 'PS Remote Play on Steam Deck: guides', schema: [breadcrumbSchema([['Dekkimon', ''], ['Guides', 'guides/']])] });
+await page('faq/', 'FAQ', 'Answers about Dekkimon, Steam Deck compatibility and PlayStation Remote Play.', faq(), 'faq/', { searchTitle: 'PS5 Remote Play on Steam Deck: FAQ', schema: [faqSchema(), breadcrumbSchema([['Dekkimon', ''], ['FAQ', 'faq/']])] });
 await page('credits/', 'Credits &amp; license', 'The open-source projects, licenses and font credits behind Dekkimon.', credits());
 
-for (const { slug: name, summary, name: label } of guides) {
+for (const { slug: name, name: label, seoTitle, description } of guides) {
   const doc = await renderDoc(`${name}.md`, '../../');
-  await page(`guides/${name}/`, doc.title, summary, guideArticle(label, doc.title, doc.html, doc.toc), 'guides/');
+  await page(`guides/${name}/`, doc.title, description, guideArticle(label, doc.title, doc.html, doc.toc), 'guides/', {
+    searchTitle: seoTitle,
+    schema: [breadcrumbSchema([['Dekkimon', ''], ['Guides', 'guides/'], [label, `guides/${name}/`]])],
+  });
 }
 
 await writeFile(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>

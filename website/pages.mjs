@@ -146,7 +146,7 @@ export function home() {
     <div class="hero-light" aria-hidden="true"></div>
     <div class="wrap hero-head">
       <h1 id="hero-title">Your PlayStation. <span class="h1-accent">Now on Deck.</span></h1>
-      <p>Stream your PS5 or PS4 to Steam Deck, at home or away.</p>
+      <p>Stream your PS5 or PS4 to Steam Deck with Remote Play, at home or away.</p>
     </div>
     <div class="deck-scene">
       <div class="deck-stage" id="portal-preview" role="group" tabindex="0" aria-label="Interactive Steam Deck demo" aria-describedby="deck-keys">
@@ -226,10 +226,18 @@ export function home() {
 }
 
 export const guides = [
-  { slug: 'first-connection', name: 'First connection', group: 'Getting started', summary: 'Enable Remote Play, sign in on your phone, and pair your PlayStation.' },
-  { slug: 'controls', name: 'Controls', group: 'Getting started', summary: 'Find the PS button, stream menu, touchpad, and controller shortcuts.' },
-  { slug: 'network-optimization', name: 'Network optimization', group: 'Streaming', summary: 'Tune Wi-Fi, bitrate, refresh rate, and HDR for smoother streaming.' },
-  { slug: 'settings', name: 'Settings', group: 'Streaming', summary: 'Understand your options for video, audio, controllers, and remote access.' },
+  { slug: 'first-connection', name: 'First connection', group: 'Getting started', summary: 'Enable Remote Play, sign in on your phone, and pair your PlayStation.',
+    seoTitle: 'Connect your PS5 or PS4 to Steam Deck',
+    description: 'Pair your PS5 or PS4 with Steam Deck in Dekkimon: enable Remote Play on the console, sign in to PlayStation Network with your phone, and play at home or away.' },
+  { slug: 'controls', name: 'Controls', group: 'Getting started', summary: 'Find the PS button, stream menu, touchpad, and controller shortcuts.',
+    seoTitle: 'Steam Deck controls for PS Remote Play',
+    description: 'How the PS button, touchpad, stream menu and shortcuts map to Steam Deck controls in Dekkimon, the PlayStation Remote Play client for Steam Deck.' },
+  { slug: 'network-optimization', name: 'Network optimization', group: 'Streaming', summary: 'Tune Wi-Fi, bitrate, refresh rate, and HDR for smoother streaming.',
+    seoTitle: 'Fix PS Remote Play stutter on Steam Deck',
+    description: 'Fix stutter, freezes and blurry motion when you stream a PS5 or PS4 to Steam Deck: Wi-Fi, bitrate, refresh rate and HDR tips for Remote Play.' },
+  { slug: 'settings', name: 'Settings', group: 'Streaming', summary: 'Understand your options for video, audio, controllers, and remote access.',
+    seoTitle: 'PS Remote Play settings on Steam Deck',
+    description: 'Every Dekkimon setting explained: resolution, frame rate, bitrate, codec, HDR, audio, controllers and playing away from home on Steam Deck.' },
 ];
 
 export function guideIndex() {
@@ -299,21 +307,22 @@ export function guideArticle(name, heading, article, toc) {
   </div>`;
 }
 
+const faqQuestions = [
+  ['What is Dekkimon?', 'Dekkimon is an open-source Remote Play client for Steam Deck. It streams from your own PS5 or PS4. The console runs the game and your Deck sends the controls.'],
+  ['Which Steam Deck models are supported?', 'Dekkimon supports both Steam Deck LCD and OLED on SteamOS 3.9 or newer. HDR output requires an HDR-capable screen and SteamOS HDR enabled.'],
+  ['Can I play away from home?', 'Yes. Sign in to PlayStation Network in Dekkimon and follow the <a href="../guides/first-connection/#playing-away-from-home">away-from-home setup</a>. Stream quality depends on the connection at both ends.'],
+  ['Do I need PlayStation Plus?', 'Remote Play itself doesn’t require PlayStation Plus. Any subscription requirements for the game or its online multiplayer still apply.'],
+  ['How do I open the PS menu or stream menu?', 'With the included Steam Input layout, press L4 for the PS button and R4 for the Dekkimon stream menu. See the <a href="../guides/controls/">controls guide</a> for touchpad and controller shortcuts.'],
+  ['What can I do if the picture stutters or freezes?', 'Start with the <a href="../guides/network-optimization/#quick-checklist">network checklist</a> and check the <a href="../guides/network-optimization/#troubleshooting">troubleshooting table</a> for your symptoms.'],
+  ['Will updating remove my consoles or settings?', 'Run the same installer to update. It keeps your paired consoles, settings, and PlayStation Network sign-in. See the <a href="../install/#update">update instructions</a>.'],
+  ['Is Dekkimon free?', 'Yes. Dekkimon is free and open source. You can read the <a href="../credits/">credits and license</a> or support its development on Ko-fi.'],
+];
+
 export function faq() {
-  const questions = [
-    ['What is Dekkimon?', 'Dekkimon is an open-source Remote Play client for Steam Deck. It streams from your own PS5 or PS4. The console runs the game and your Deck sends the controls.'],
-    ['Which Steam Deck models are supported?', 'Dekkimon supports both Steam Deck LCD and OLED on SteamOS 3.9 or newer. HDR output requires an HDR-capable screen and SteamOS HDR enabled.'],
-    ['Can I play away from home?', 'Yes. Sign in to PlayStation Network in Dekkimon and follow the <a href="../guides/first-connection/#playing-away-from-home">away-from-home setup</a>. Stream quality depends on the connection at both ends.'],
-    ['Do I need PlayStation Plus?', 'Remote Play itself doesn’t require PlayStation Plus. Any subscription requirements for the game or its online multiplayer still apply.'],
-    ['How do I open the PS menu or stream menu?', 'With the included Steam Input layout, press L4 for the PS button and R4 for the Dekkimon stream menu. See the <a href="../guides/controls/">controls guide</a> for touchpad and controller shortcuts.'],
-    ['What can I do if the picture stutters or freezes?', 'Start with the <a href="../guides/network-optimization/#quick-checklist">network checklist</a> and check the <a href="../guides/network-optimization/#troubleshooting">troubleshooting table</a> for your symptoms.'],
-    ['Will updating remove my consoles or settings?', 'Run the same installer to update. It keeps your paired consoles, settings, and PlayStation Network sign-in. See the <a href="../install/#update">update instructions</a>.'],
-    ['Is Dekkimon free?', 'Yes. Dekkimon is free and open source. You can read the <a href="../credits/">credits and license</a> or support its development on Ko-fi.'],
-  ];
   return `<div class="wrap inner-page faq-page">
     ${title('FAQ', 'Frequently asked questions.', 'Answers about compatibility, Remote Play, and using Dekkimon on your Steam Deck.')}
     <div class="faq-list">
-      ${questions.map(([question, answer]) => `<details><summary>${question}<span aria-hidden="true"></span></summary><p>${answer}</p></details>`).join('')}
+      ${faqQuestions.map(([question, answer]) => `<details><summary>${question}<span aria-hidden="true"></span></summary><p>${answer}</p></details>`).join('')}
     </div>
     <a class="under-link" href="${repo}/issues">Ask a question on GitHub ${icon('external')}</a>
   </div>`;
@@ -354,11 +363,11 @@ export function credits() {
 
 export const siteAddress = 'https://gabrielelozupone.github.io/dekkimon/';
 
-export function layout({ root, href, group, name, description, body }) {
+export function layout({ root, href, group, name, description, body, searchTitle, schema = [] }) {
   const nav = [['install/', 'Install'], ['guides/', 'Guides'], ['faq/', 'FAQ'], ['credits/', 'Credits']];
   const navLinks = items => items.map(([route, label]) =>
     `<a href="${root}${route}"${href === route ? ' aria-current="page"' : group === route ? ' aria-current="location"' : ''}>${label}</a>`).join('');
-  const fullTitle = name ? `${name} · Dekkimon` : 'Dekkimon — PlayStation Remote Play for Steam Deck';
+  const fullTitle = searchTitle ? `${searchTitle} · Dekkimon` : name ? `${name} · Dekkimon` : 'Dekkimon: PS5 & PS4 Remote Play on Steam Deck';
   const address = siteAddress;
   return `<!doctype html>
 <html lang="en">
@@ -367,12 +376,19 @@ export function layout({ root, href, group, name, description, body }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101010">
   <meta name="description" content="${description}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dekkimon">
   <meta property="og:title" content="${fullTitle}">
   <meta property="og:description" content="${description}">
   <meta property="og:image" content="${address}media/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Dekkimon, PlayStation Remote Play for Steam Deck">
   <meta property="og:url" content="${address}${href}">
+  <meta name="twitter:card" content="summary_large_image">
   <title>${fullTitle}</title>
-  <link rel="canonical" href="${address}${href}">
+  <link rel="canonical" href="${address}${href}">${schema.map(data => `
+  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', '\\u003c')}</script>`).join('')}
   <link rel="icon" href="${root}assets/icon.png" type="image/png">
   <link rel="stylesheet" href="${root}assets/style.css">
   <script type="module" src="${root}assets/site.js"></script>
@@ -406,4 +422,48 @@ export function layout({ root, href, group, name, description, body }) {
   </footer>
 </body>
 </html>`;
+}
+
+
+// Structured data (schema.org JSON-LD) for search engines.
+const absolute = html => html.replaceAll('href="../', `href="${siteAddress}`);
+
+export function appSchema(version) {
+  return {
+    '@type': 'SoftwareApplication',
+    name: 'Dekkimon',
+    alternateName: 'デッキ門',
+    description: 'Free, open-source PlayStation Remote Play client for Steam Deck. Stream your PS5 or PS4 in up to 1080p at 60 fps with HDR, at home or away.',
+    url: siteAddress,
+    image: `${siteAddress}media/social-preview.png`,
+    screenshot: `${siteAddress}assets/tour/consoles.webp`,
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'SteamOS 3.9 or newer (Steam Deck)',
+    softwareVersion: version,
+    downloadUrl: releases,
+    license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Gabriele Lozupone', url: 'https://github.com/GabrieleLozupone' },
+    codeRepository: repo,
+    sameAs: [repo],
+  };
+}
+
+export function faqSchema() {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: faqQuestions.map(([question, answer]) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: absolute(answer) },
+    })),
+  };
+}
+
+export function breadcrumbSchema(trail) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map(([name, href], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${siteAddress}${href}` })),
+  };
 }
