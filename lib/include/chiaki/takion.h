@@ -169,6 +169,14 @@ typedef struct chiaki_takion_t
 	bool send_buffer_active;
 	ChiakiMutex send_buffer_active_mutex;
 
+	/**
+	 * Send failures are logged at most once per TAKION_SEND_ERROR_LOG_INTERVAL_MS, with a
+	 * count of the ones in between: a dead socket fails every send, hundreds per second.
+	 */
+	ChiakiMutex send_error_mutex;
+	uint64_t send_error_logged_ms;
+	uint64_t send_errors_suppressed;
+
 	ChiakiTakionCallback cb;
 	void *cb_user;
 	chiaki_socket_t sock;
