@@ -55,6 +55,7 @@ QtObject {
   property bool streamerMode: false
   property bool addSteamShortcutAsk: false
   property bool remotePlayAsk: false
+  property string lastConsole: ""
   property string psnAuthToken: "mock"
  }
  property int lastIndex: -1
@@ -104,6 +105,9 @@ ApplicationWindow {
  function setHosts(value) { Chiaki.hosts = value; }
  function lastIndex() { return Chiaki.lastIndex; }
  function setStreamer(value) { Chiaki.settings.streamerMode = value; }
+ function setLastConsole(value) { Chiaki.settings.lastConsole = value; }
+ function firstName() { return home.availableHosts.length ? home.availableHosts[0].host.name : ""; }
+ function selectedName() { return home.selectedHost ? home.selectedHost.name : ""; }
  MainView { id: home; anchors.fill: parent; focus: true }
 }
 """)
@@ -204,6 +208,16 @@ shot("empty-1280.png")
 key(Qt.Key_Return); key(Qt.Key_Escape)
 sethosts([]);key(Qt.Key_Down)
 shot("empty-720.png",720,480)
+# The console last connected to is listed first and selected, and stays selected while
+# discovery restarts after a session and the other console answers first.
+ps4=host("PS4");ps4["ps5"]=False
+ps5=host("PS5")
+window.setLastConsole("PS5")
+sethosts([ps4,ps5])
+assert (window.firstName(),window.selectedName())==("PS5","PS5"),(window.firstName(),window.selectedName())
+sethosts([ps4])
+sethosts([ps4,ps5])
+assert window.selectedName()=="PS5",window.selectedName()
 assert not errors, "\n".join(errors)
-print("PASS: source loaded, hidden indices, wrap navigation (with Add card), discovery reorder, empty/all-hidden lists, side panels.")
+print("PASS: source loaded, hidden indices, wrap navigation (with Add card), discovery reorder, empty/all-hidden lists, side panels, last console first.")
 print("Previews:",out)

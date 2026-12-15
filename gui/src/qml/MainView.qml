@@ -25,15 +25,20 @@ Pane {
         }
     }
     // Keep backend indices: hidden and duplicate hosts still occupy entries there.
+    // The console last connected to comes first, so it is the one selected at start.
     readonly property var availableHosts: {
-        let entries = [];
+        const last = Chiaki.settings.lastConsole;
+        let entries = [], others = [];
         for (let i = 0; i < Chiaki.hosts.length; ++i) {
             const host = Chiaki.hosts[i];
             if (host.display)
-                entries.push({ backendIndex: i, host: host,
+                (last && lastConsoleId(host) === last ? entries : others).push({ backendIndex: i, host: host,
                     key: (host.mac || host.duid || host.address || host.name) + ":" + !!host.discovered });
         }
-        return entries;
+        return entries.concat(others);
+    }
+    function lastConsoleId(host) {
+        return host.mac || host.name || "";
     }
     property bool browsingConsoles: false
     // What Main.pushDialog draws blurred behind full-screen dialogs: the globe, without the UI.
@@ -61,7 +66,10 @@ Pane {
         if (browsingConsoles && consoleIndex === availableHosts.length && selected < 0)
             return;   // keep "Add console" selected
         consoleIndex = availableHosts.length ? Math.max(0, selected) : (browsingConsoles ? 0 : -1);
-        rememberSelection();
+        // Keep the chosen console while it is missing (discovery restarts after a session and
+        // consoles come back one by one), so it is selected again when it reappears.
+        if (selected >= 0)
+            rememberSelection();
     }
     function rememberSelection() {
         if (selectedEntry)
@@ -85,12 +93,16 @@ Pane {
     function connectSelected() {
         if (!selectedEntry)
             return;
+        // Saving the last console reorders availableHosts, so keep this entry.
+        const entry = selectedEntry, host = entry.host;
         if (typeof root.portalConsoleName !== "undefined")
-            root.portalConsoleName = Chiaki.settings.streamerMode ? "" : (selectedHost.name || "");
-        if (selectedHost.discovered)
-            Chiaki.connectToHost(selectedEntry.backendIndex, selectedHost.name);
+            root.portalConsoleName = Chiaki.settings.streamerMode ? "" : (host.name || "");
+        if (host.discovered)
+            Chiaki.connectToHost(entry.backendIndex, host.name);
         else
-            Chiaki.connectToHost(selectedEntry.backendIndex);
+            Chiaki.connectToHost(entry.backendIndex);
+        if (host.registered)
+            Chiaki.settings.lastConsole = lastConsoleId(host);
     }
     function removeSelected() {
         if (!selectedEntry)

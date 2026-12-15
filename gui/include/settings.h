@@ -253,6 +253,10 @@ class Settings : public QObject
 		bool GetRemotePlayAsk() const           { return settings.value("settings/remote_play_ask", true).toBool(); }
 		void SetRemotePlayAsk(bool asked)       { settings.setValue("settings/remote_play_ask", asked); }
 
+		// The console last connected to from the console list (its MAC, or its name if it has none).
+		QString GetLastConsole() const              { return settings.value("settings/last_console").toString(); }
+		void SetLastConsole(const QString &console) { settings.setValue("settings/last_console", console); }
+
 		bool GetAddSteamShortcutAsk() const           { return settings.value("settings/add_steam_shortcut_ask", true).toBool(); }
 		void SetAddSteamShortcutAsk(bool asked)       { settings.setValue("settings/add_steam_shortcut_ask", asked); }
 
