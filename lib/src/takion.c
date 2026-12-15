@@ -7,6 +7,8 @@
 #include <chiaki/gkcrypt.h>
 #include <chiaki/time.h>
 
+#include <inttypes.h>
+
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -274,6 +276,12 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 	if(ret != CHIAKI_ERR_SUCCESS)
 		goto error_seq_num_local_mutex;
 
+	takion->send_error_logged_ms = 0;
+	takion->send_errors_suppressed = 0;
+	ret = chiaki_mutex_init(&takion->send_error_mutex, false);
+	if(ret != CHIAKI_ERR_SUCCESS)
+		goto error_send_buffer_active_mutex;
+
 	takion->enable_crypt = info->enable_crypt;
 	takion->postponed_packets = NULL;
 	takion->postponed_packets_size = 0;
@@ -287,7 +295,7 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_connect(ChiakiTakion *takion, Chiaki
 	if(err != CHIAKI_ERR_SUCCESS)
 	{
 		CHIAKI_LOGE(takion->log, "Takion failed to create stop pipe");
-		goto error_send_buffer_active_mutex;
+		goto error_send_error_mutex;
 	}
 
 	if(sock)
@@ -491,6 +499,8 @@ error_sock:
 	}
 error_pipe:
 	chiaki_stop_pipe_fini(&takion->stop_pipe);
+error_send_error_mutex:
+	chiaki_mutex_fini(&takion->send_error_mutex);
 error_send_buffer_active_mutex:
 	chiaki_mutex_fini(&takion->send_buffer_active_mutex);
 error_seq_num_local_mutex:
@@ -505,6 +515,13 @@ CHIAKI_EXPORT void chiaki_takion_close(ChiakiTakion *takion)
 	chiaki_stop_pipe_stop(&takion->stop_pipe);
 	chiaki_thread_join(&takion->thread, NULL);
 	chiaki_stop_pipe_fini(&takion->stop_pipe);
+	chiaki_mutex_lock(&takion->send_error_mutex);
+	uint64_t send_errors_suppressed = takion->send_errors_suppressed;
+	takion->send_errors_suppressed = 0;
+	chiaki_mutex_unlock(&takion->send_error_mutex);
+	if(send_errors_suppressed > 0)
+		CHIAKI_LOGE(takion->log, "Takion failed to send raw %" PRIu64 " more time(s) before closing", send_errors_suppressed);
+	chiaki_mutex_fini(&takion->send_error_mutex);
 	chiaki_mutex_fini(&takion->send_buffer_active_mutex);
 	chiaki_mutex_fini(&takion->seq_num_local_mutex);
 	chiaki_mutex_fini(&takion->gkcrypt_local_mutex);
@@ -536,12 +553,47 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_crypt_advance_key_pos(ChiakiTakion *
 	return CHIAKI_ERR_SUCCESS;
 }
 
+#define TAKION_SEND_ERROR_LOG_INTERVAL_MS 1000
+
 CHIAKI_EXPORT ChiakiErrorCode chiaki_takion_send_raw(ChiakiTakion *takion, const uint8_t *buf, size_t buf_size)
 {
 	int r = send(takion->sock, buf, buf_size, 0);
 	if(r < 0)
 	{
-		CHIAKI_LOGE(takion->log, "Takion failed to send raw: " CHIAKI_SOCKET_ERROR_FMT, CHIAKI_SOCKET_ERROR_VALUE);
+#ifdef _WIN32
+		int send_error = WSAGetLastError();
+#else
+		int send_error = errno;
+#endif
+		uint64_t now_ms = chiaki_time_now_monotonic_ms();
+		uint64_t suppressed = 0;
+		bool log_now = false;
+		chiaki_mutex_lock(&takion->send_error_mutex);
+		if(takion->send_error_logged_ms == 0 || now_ms - takion->send_error_logged_ms >= TAKION_SEND_ERROR_LOG_INTERVAL_MS)
+		{
+			log_now = true;
+			suppressed = takion->send_errors_suppressed;
+			takion->send_errors_suppressed = 0;
+			takion->send_error_logged_ms = now_ms;
+		}
+		else
+			takion->send_errors_suppressed++;
+		chiaki_mutex_unlock(&takion->send_error_mutex);
+
+		if(log_now)
+		{
+#ifdef _WIN32
+			if(suppressed > 0)
+				CHIAKI_LOGE(takion->log, "Takion failed to send raw: %d (and %" PRIu64 " more time(s) in the last second)", send_error, suppressed);
+			else
+				CHIAKI_LOGE(takion->log, "Takion failed to send raw: %d", send_error);
+#else
+			if(suppressed > 0)
+				CHIAKI_LOGE(takion->log, "Takion failed to send raw: %s (and %" PRIu64 " more time(s) in the last second)", strerror(send_error), suppressed);
+			else
+				CHIAKI_LOGE(takion->log, "Takion failed to send raw: %s", strerror(send_error));
+#endif
+		}
 		return CHIAKI_ERR_NETWORK;
 	}
 	return CHIAKI_ERR_SUCCESS;
