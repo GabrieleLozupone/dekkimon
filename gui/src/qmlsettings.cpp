@@ -78,6 +78,19 @@ void QmlSettings::setRemotePlayAsk(bool asked)
     emit remotePlayAskChanged();
 }
 
+QString QmlSettings::lastConsole() const
+{
+    return settings->GetLastConsole();
+}
+
+void QmlSettings::setLastConsole(const QString &console)
+{
+    if (console == settings->GetLastConsole())
+        return;
+    settings->SetLastConsole(console);
+    emit lastConsoleChanged();
+}
+
 bool QmlSettings::addSteamShortcutAsk() const
 {
     return settings->GetAddSteamShortcutAsk();
@@ -1911,6 +1924,7 @@ void QmlSettings::setSettings(Settings *new_settings)
 void QmlSettings::refreshAllKeys()
 {
     emit remotePlayAskChanged();
+    emit lastConsoleChanged();
     emit addSteamShortcutAskChanged();
     emit hideCursorChanged();
     emit audioVideoDisabledChanged();
