@@ -6,6 +6,7 @@ class QmlSettings : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool remotePlayAsk READ remotePlayAsk WRITE setRemotePlayAsk NOTIFY remotePlayAskChanged)
+    Q_PROPERTY(QString lastConsole READ lastConsole WRITE setLastConsole NOTIFY lastConsoleChanged)
     Q_PROPERTY(bool addSteamShortcutAsk READ addSteamShortcutAsk WRITE setAddSteamShortcutAsk NOTIFY addSteamShortcutAskChanged)
     Q_PROPERTY(bool hideCursor READ hideCursor WRITE setHideCursor NOTIFY hideCursorChanged)
     Q_PROPERTY(int audioVideoDisabled READ audioVideoDisabled WRITE setAudioVideoDisabled NOTIFY audioVideoDisabledChanged)
@@ -250,6 +251,9 @@ public:
 
     bool remotePlayAsk() const;
     void setRemotePlayAsk(bool asked);
+
+    QString lastConsole() const;
+    void setLastConsole(const QString &console);
 
     bool addSteamShortcutAsk() const;
     void setAddSteamShortcutAsk(bool asked);
@@ -644,6 +648,7 @@ signals:
 #endif
     void fullscreenDoubleClickChanged();
     void remotePlayAskChanged();
+    void lastConsoleChanged();
     void addSteamShortcutAskChanged();
     void hideCursorChanged();
     void hapticOverrideChanged();

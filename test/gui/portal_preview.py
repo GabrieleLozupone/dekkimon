@@ -134,6 +134,7 @@ QtObject {
   property bool streamerMode: false
   property bool addSteamShortcutAsk: false
   property bool remotePlayAsk: false
+  property string lastConsole: ""
   property string psnAuthToken: "mock"
   property bool showStreamStats: false
   property int audioVideoDisabled: 0
