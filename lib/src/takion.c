@@ -1188,7 +1188,7 @@ static uint64_t takion_av_queues_next_timeout_ms(ChiakiTakion *takion)
 // The console answers the stream's heartbeats every second, also on a still picture, so this
 // only happens when the network is gone (e.g. its cable was pulled): sends still succeed then,
 // and nothing else would notice.
-#define TAKION_RECV_SILENCE_MAX_MS 5000
+#define TAKION_RECV_SILENCE_MAX_MS 10000
 #define TAKION_RECV_WAIT_MAX_MS 1000
 
 static void *takion_thread_func(void *user)

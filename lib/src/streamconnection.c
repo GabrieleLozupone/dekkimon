@@ -34,7 +34,7 @@
 
 #define HEARTBEAT_INTERVAL_MS 1000
 // Heartbeats that may fail in a row before the stream counts as lost.
-#define HEARTBEAT_FAILURES_MAX 5
+#define HEARTBEAT_FAILURES_MAX 10
 
 
 typedef enum {
@@ -375,9 +375,8 @@ disconnect:
 	}
 	else if(stream_connection->connection_lost)
 	{
+		// The session reports this as CHIAKI_QUIT_REASON_STREAM_CONNECTION_LOST.
 		CHIAKI_LOGE(stream_connection->log, "StreamConnection closing after the connection to the console was lost");
-		free(stream_connection->remote_disconnect_reason);
-		stream_connection->remote_disconnect_reason = strdup("Connection to the console was lost");
 		err = CHIAKI_ERR_DISCONNECTED;
 	}
 

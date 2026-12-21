@@ -1182,7 +1182,11 @@ void QmlBackend::createSession(const StreamSessionConnectInfo &connect_info)
         if (session != session_for_connections)
             return;
 
-        if (chiaki_quit_reason_is_error(reason)) {
+        if (reason == CHIAKI_QUIT_REASON_STREAM_CONNECTION_LOST) {
+            emit sessionError(tr("Connection lost"),
+                tr("The console stopped answering, so the stream ended.") + "\n" +
+                tr("Check that the console and the Steam Deck are on the network, then connect again."));
+        } else if (chiaki_quit_reason_is_error(reason)) {
             QString m = tr("The session ended") + ":\n" + chiaki_quit_reason_string(reason);
             if (!reason_str.isEmpty())
                 m += "\n" + tr("Reason") + ": \"" + reason_str + "\"";
