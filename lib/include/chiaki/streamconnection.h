@@ -76,6 +76,9 @@ typedef struct chiaki_stream_connection_t
 	bool should_stop;
 	bool remote_disconnected;
 	char *remote_disconnect_reason;
+	// The stream's network connection died without the console saying goodbye
+	// (Takion's thread ended, or heartbeats kept failing).
+	bool connection_lost;
 
 	double measured_bitrate;
 	// Last CONNECTIONQUALITY report from the console (diagnostics): its target bitrate,

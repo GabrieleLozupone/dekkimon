@@ -1184,10 +1184,18 @@ static uint64_t takion_av_queues_next_timeout_ms(ChiakiTakion *takion)
 	return timeout_ms;
 }
 
+// Without a single packet from the console for this long, the connection counts as lost.
+// The console answers the stream's heartbeats every second, also on a still picture, so this
+// only happens when the network is gone (e.g. its cable was pulled): sends still succeed then,
+// and nothing else would notice.
+#define TAKION_RECV_SILENCE_MAX_MS 5000
+#define TAKION_RECV_WAIT_MAX_MS 1000
+
 static void *takion_thread_func(void *user)
 {
 	ChiakiTakion *takion = user;
 	chiaki_thread_set_affinity(CHIAKI_THREAD_NAME_TAKION);
+	uint64_t last_recv_ms = 0; // 0 until the first packet: the handshake has its own timeouts
 
 	takion->video_queue_initialized = false;
 	takion->video_queue_head_wait_start_us = 0;
@@ -1273,17 +1281,25 @@ static void *takion_thread_func(void *user)
 			takion_av_queues_flush_with_timeout(takion);
 			continue;
 		}
+		if(recv_timeout_ms > TAKION_RECV_WAIT_MAX_MS)
+			recv_timeout_ms = TAKION_RECV_WAIT_MAX_MS;
 		ChiakiErrorCode err = takion_recv(takion, buf, &received_size, recv_timeout_ms);
 		if(err != CHIAKI_ERR_SUCCESS)
 		{
 			free(buf);
 			if(err == CHIAKI_ERR_TIMEOUT)
 			{
+				if(last_recv_ms && chiaki_time_now_monotonic_ms() - last_recv_ms >= TAKION_RECV_SILENCE_MAX_MS)
+				{
+					CHIAKI_LOGE(takion->log, "Takion received nothing for %d ms, closing", TAKION_RECV_SILENCE_MAX_MS);
+					break;
+				}
 				takion_av_queues_flush_with_timeout(takion);
 				continue;
 			}
 			break;
 		}
+		last_recv_ms = chiaki_time_now_monotonic_ms();
 		uint8_t *resized_buf = realloc(buf, received_size);
 		if(!resized_buf)
 		{
