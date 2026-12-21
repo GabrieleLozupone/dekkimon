@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+
+**Fixes**
+- If the console stops answering during a stream (its network cable is pulled, the Wi-Fi drops
+  for good), Dekkimon no longer freezes on the last picture until you close it from Steam. After
+  10 seconds without the console, the stream ends with "Connection lost" and you are back home.
+  Shorter drops still recover as before. Thanks to @cupa
+  ([#6](https://github.com/GabrieleLozupone/dekkimon/pull/6)).
+- The console you last connected to is listed first and selected when Dekkimon opens, and it
+  stays selected after a session ends, also when another console answers on the network first.
+  Thanks to @cupa ([#8](https://github.com/GabrieleLozupone/dekkimon/pull/8)).
+- A lost connection no longer fills the log with thousands of identical send errors: the first
+  one is logged, then a count once per second. Thanks to @cupa
+  ([#7](https://github.com/GabrieleLozupone/dekkimon/pull/7)).
+
 ## 0.3.0
 
 **A new look**
